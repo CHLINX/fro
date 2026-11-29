@@ -11461,3 +11461,10 @@ RuntimeError: V176：已依每日 5 小時硬限制逐步增加勘查日數，�
 [CELL4_STAGE_TIME] status=PASS | elapsed=0.62s | stage=ROUTE Dijkstra Dijkstra batch 191/229
 [CELL4_STAGE_TIME] status=PASS | elapsed=0.61s | stage=TIME Dijkstra Dijkstra batch 157/229
 [GITHUB_UPLOAD_TARGET]=https://github.com/CHLINX/fro/blob/fro-upload/2026-11-29/Cell4_v65.85.7.181_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
+[GITHUB_UPLOAD_STATUS]=SUCCESS
+[GITHUB_READBACK_STATUS]=PASS
+[GITHUB_BLOB_SHA]=4c6a58ad8c94360ee4ae934dca69f92f2bec2a08
+[GITHUB_READBACK_SHA256]=7e1872eb762a8431b2095649a7c5d7b9cf8e65aab0fba3cab2a44ef1dfd5516e
+[GITHUB_BRANCH]=fro-upload/2026-11-29
+[GITHUB_FILE_URL]=https://github.com/CHLINX/fro/blob/fro-upload/2026-11-29/Cell4_v65.85.7.181_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
+[執行備忘錄] GitHub 執行結果：https://github.com/CHLINX/fro/blob/fro-upload/2026-11-29/Cell4_v65.85.7.181_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
