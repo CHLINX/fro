@@ -2685,3 +2685,10 @@ remaining_groups=1215 | remaining_parcels=3644 | sample=[{"index": "16", "parcel
 [CELL4_STAGE_TIME_SUMMARY] recorded_stages=1 | showing_slowest=15
 [CELL4_STAGE_TIME] status=PASS | elapsed=0.04s | stage=讀取 Excel：路線設定檔 RouteConfig
 [GITHUB_UPLOAD_TARGET]=https://github.com/CHLINX/fro/blob/fro-upload/2026-11-29/Cell4_v65.85.7.178_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
+[GITHUB_UPLOAD_STATUS]=SUCCESS
+[GITHUB_READBACK_STATUS]=PASS
+[GITHUB_BLOB_SHA]=5b871d06adf2e4b29a9056399ba9c51d047a1d12
+[GITHUB_READBACK_SHA256]=02da3b1284b5bb9f55fa47dde02b68672bfed90323bdc2bdbb7030a60a9fa067
+[GITHUB_BRANCH]=fro-upload/2026-11-29
+[GITHUB_FILE_URL]=https://github.com/CHLINX/fro/blob/fro-upload/2026-11-29/Cell4_v65.85.7.178_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
+[執行備忘錄] GitHub 執行結果：https://github.com/CHLINX/fro/blob/fro-upload/2026-11-29/Cell4_v65.85.7.178_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
