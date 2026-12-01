@@ -12678,3 +12678,10 @@ RuntimeError: V189：基準日數有土地停留時間下界超限候選，已�
 [CELL4_STAGE_TIME] status=PASS | elapsed=0.36s | stage=ROUTE Dijkstra Dijkstra batch 171/229
 [CELL4_STAGE_TIME] status=PASS | elapsed=0.36s | stage=ROUTE Dijkstra Dijkstra batch 19/229
 [GITHUB_UPLOAD_TARGET]=https://github.com/CHLINX/fro/blob/fro-upload/2026-12-01/Cell4_v65.85.7.189_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
+[GITHUB_UPLOAD_STATUS]=SUCCESS
+[GITHUB_READBACK_STATUS]=PASS
+[GITHUB_BLOB_SHA]=81fcd88d07ea2681852f3ef5b2212534f6b8abda
+[GITHUB_READBACK_SHA256]=70ddcdfd58aa1ff69830ede2081a3021d3909d05e3096774058b4e9bb3424aa0
+[GITHUB_BRANCH]=fro-upload/2026-12-01
+[GITHUB_FILE_URL]=https://github.com/CHLINX/fro/blob/fro-upload/2026-12-01/Cell4_v65.85.7.189_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
+[執行備忘錄] GitHub 執行結果：https://github.com/CHLINX/fro/blob/fro-upload/2026-12-01/Cell4_v65.85.7.189_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
