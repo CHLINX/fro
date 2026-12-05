@@ -11956,3 +11956,10 @@ NameError: name '_v99_final_route_failures' is not defined
 [CELL4_STAGE_TIME] status=PASS | elapsed=0.49s | stage=ROUTE Dijkstra Dijkstra batch 73/229
 [CELL4_STAGE_TIME] status=PASS | elapsed=0.49s | stage=ROAD Dijkstra Dijkstra batch 22/229
 [GITHUB_UPLOAD_TARGET]=https://github.com/CHLINX/fro/blob/fro-upload/2026-12-05/Cell4_v65.85.7.201_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
+[GITHUB_UPLOAD_STATUS]=SUCCESS
+[GITHUB_READBACK_STATUS]=PASS
+[GITHUB_BLOB_SHA]=63604fcf99181fbecde4802b896d3c63cb56ea93
+[GITHUB_READBACK_SHA256]=fe009b208d884c0dbea6253becfa8f4a992f171b77cbdd9cc8dbefdc9bfc4721
+[GITHUB_BRANCH]=fro-upload/2026-12-05
+[GITHUB_FILE_URL]=https://github.com/CHLINX/fro/blob/fro-upload/2026-12-05/Cell4_v65.85.7.201_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
+[執行備忘錄] GitHub 執行結果：https://github.com/CHLINX/fro/blob/fro-upload/2026-12-05/Cell4_v65.85.7.201_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
