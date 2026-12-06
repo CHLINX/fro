@@ -12177,3 +12177,10 @@ RuntimeError: CELL4_HANDOFF_PRECHECK_FAILED mode=MOTOR: ["v201_diagnostic_route_
 [CELL4_STAGE_TIME] status=PASS | elapsed=0.39s | stage=TIME Dijkstra Dijkstra batch 21/229
 [CELL4_STAGE_TIME] status=PASS | elapsed=0.38s | stage=ROAD Dijkstra Dijkstra batch 125/229
 [GITHUB_UPLOAD_TARGET]=https://github.com/CHLINX/fro/blob/fro-upload/2026-12-06/Cell4_v65.85.7.202_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
+[GITHUB_UPLOAD_STATUS]=SUCCESS
+[GITHUB_READBACK_STATUS]=PASS
+[GITHUB_BLOB_SHA]=40319782ec9c84bc89c97b2c12fd359ad2f614c1
+[GITHUB_READBACK_SHA256]=a4021832ec4c5d6da641acea7490301528dcae8bbfacf98087ff588a89409659
+[GITHUB_BRANCH]=fro-upload/2026-12-06
+[GITHUB_FILE_URL]=https://github.com/CHLINX/fro/blob/fro-upload/2026-12-06/Cell4_v65.85.7.202_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
+[執行備忘錄] GitHub 執行結果：https://github.com/CHLINX/fro/blob/fro-upload/2026-12-06/Cell4_v65.85.7.202_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
