@@ -1707,6 +1707,112 @@ async def _v21_get_candidate_sections(page, candidate):
     _V21_SECTION_OPTIONS_CACHE[key] = section_options
     return section_options
 
+async def _v21_apply_location_and_section(page, chosen):
+    """重新套用最終唯一候選，並確認縣市／鄉鎮／地段三層 DOM 均已更新。"""
+    target_city = clean_text(chosen["city_value"])
+    target_area = clean_text(chosen["area_value"])
+    target_section = clean_text(chosen["section_value"])
+
+    previous_city = clean_text(await page.input_value("#land_city"))
+    previous_area = clean_text(await page.input_value("#land_area_office"))
+    previous_area_options = await get_options(page, "#land_area_office option")
+    previous_area_signature = tuple(
+        (clean_text(x.get("text", "")), clean_text(x.get("value", "")))
+        for x in previous_area_options
+    )
+    previous_section_options = await get_options(page, "#land_section option")
+    previous_section_signature = tuple(
+        (clean_text(x.get("text", "")), clean_text(x.get("value", "")))
+        for x in previous_section_options
+    )
+    same_location = previous_city == target_city and previous_area == target_area
+
+    await page.select_option(
+        "#land_city", value=target_city, force=True
+    )
+
+    area_ready = False
+    for _ in range(_V21_ADMIN_SCAN_POLL_COUNT):
+        await page.wait_for_timeout(150)
+        current_city = clean_text(await page.input_value("#land_city"))
+        if current_city != target_city:
+            continue
+        options = await get_options(page, "#land_area_office option")
+        signature = tuple(
+            (clean_text(x.get("text", "")), clean_text(x.get("value", "")))
+            for x in options
+        )
+        if previous_city == target_city or signature != previous_area_signature:
+            if any(clean_text(x.get("value", "")) == target_area for x in options):
+                area_ready = True
+                break
+    if not area_ready:
+        raise RuntimeError(
+            f"最終套用時未確認鄉鎮選單刷新：{chosen['city_text']}/{chosen['area_text']}"
+        )
+
+    await page.evaluate(
+        """
+        ({value}) => {
+            const el = document.querySelector('#land_area_office');
+            if (!el) throw new Error('#land_area_office not found');
+            el.value = value;
+            el.dispatchEvent(new Event('change', {bubbles: true}));
+        }
+        """,
+        {"value": target_area},
+    )
+
+    section_ready = False
+    for _ in range(_V21_SECTION_POLL_COUNT):
+        await page.wait_for_timeout(200)
+        current_city = clean_text(await page.input_value("#land_city"))
+        current_area = clean_text(await page.input_value("#land_area_office"))
+        if current_city != target_city or current_area != target_area:
+            continue
+        options = await get_options(page, "#land_section option")
+        signature = tuple(
+            (clean_text(x.get("text", "")), clean_text(x.get("value", "")))
+            for x in options
+        )
+        if same_location or signature != previous_section_signature:
+            if any(clean_text(x.get("value", "")) == target_section for x in options):
+                section_ready = True
+                break
+    if not section_ready:
+        raise RuntimeError(
+            f"最終套用時未確認地段選單刷新："
+            f"{chosen['city_text']}/{chosen['area_text']}/{chosen['section_text']}"
+        )
+
+    await page.evaluate(
+        """
+        ({value}) => {
+            const el = document.querySelector('#land_section');
+            if (!el) throw new Error('#land_section not found');
+            el.value = value;
+            el.dispatchEvent(new Event('change', {bubbles: true}));
+        }
+        """,
+        {"value": target_section},
+    )
+
+    section_code = ""
+    for _ in range(SECTION_MAX_POLLS):
+        try:
+            section_code = clean_text(await page.input_value("#land_sectioncode"))
+        except Exception:
+            section_code = ""
+        if section_code:
+            return section_code
+        await page.wait_for_timeout(int(SECTION_POLL_INTERVAL * 1000))
+
+    raise RuntimeError(
+        f"地段已命中但未取得 sectioncode："
+        f"{chosen['city_text']}/{chosen['area_text']}/{chosen['section_text']}"
+    )
+
+
 async def set_nlsc_section(page, city, area, section):
     """
     v2.1 地號定位：由 NLSC 全部縣市選單反查鄉鎮；同名鄉鎮再由地段唯一命中。
@@ -1775,67 +1881,8 @@ async def set_nlsc_section(page, city, area, section):
             f"已檢查縣市候選={len(area_candidates)}"
         )
 
-    # 將唯一命中的實際縣市／鄉鎮／地段套回頁面。
-    await page.select_option(
-        "#land_city", value=chosen["city_value"], force=True
-    )
-    await _v21_wait_for_option_value(
-        page, "#land_area_office", chosen["area_value"],
-        poll_count=_V21_ADMIN_SCAN_POLL_COUNT,
-    )
-    await page.evaluate(
-        """
-        ({value}) => {
-            const el = document.querySelector('#land_area_office');
-            if (!el) throw new Error('#land_area_office not found');
-            el.value = value;
-            el.dispatchEvent(new Event('change', {bubbles: true}));
-        }
-        """,
-        {"value": chosen["area_value"]},
-    )
-    await _v21_wait_for_option_value(
-        page, "#land_section", chosen["section_value"],
-        poll_count=_V21_SECTION_POLL_COUNT,
-    )
-    await page.evaluate(
-        """
-        ({value}) => {
-            const el = document.querySelector('#land_section');
-            if (!el) throw new Error('#land_section not found');
-            el.value = value;
-            el.dispatchEvent(new Event('change', {bubbles: true}));
-        }
-        """,
-        {"value": chosen["section_value"]},
-    )
-
-    section_code = ""
-    for _ in range(SECTION_MAX_POLLS):
-        try:
-            section_code = clean_text(await page.input_value("#land_sectioncode"))
-        except Exception:
-            section_code = ""
-        if section_code:
-            break
-        await page.wait_for_timeout(int(SECTION_POLL_INTERVAL * 1000))
-    if not section_code:
-        raise RuntimeError(
-            f"地段已命中但未取得 sectioncode："
-            f"{chosen['city_text']}/{chosen['area_text']}/{chosen['section_text']}"
-        )
-
-    if city != chosen["city_text"]:
-        print(f"  縣市自動校正：{city} -> {chosen['city_text']}")
-    else:
-        print(f"  縣市已確認：{city}")
-    if area != chosen["area_text"]:
-        print(f"  鄉鎮市區自動匹配：{area} -> {chosen['area_text']}")
-    else:
-        print(f"  鄉鎮市區已匹配：{area} -> {chosen['area_text']}")
-    if cleaned_section and cleaned_section != section:
-        print(f"  地段行政區文字已移除：{section} -> {cleaned_section}")
-    print(f"  地段命中方式：{match_source}；正式地段={chosen['section_text']}")
+    # 將唯一命中的實際縣市／鄉鎮／地段重新套回頁面，並確認選單確實刷新。
+    section_code = await _v21_apply_location_and_section(page, chosen)
 
     return {
         "city_text": chosen["city_text"],
