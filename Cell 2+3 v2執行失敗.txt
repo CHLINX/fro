@@ -1,0 +1,5202 @@
+ ============================================================================
+巡田最速適｜Cell 2+3 v2
+整合版本：Cell 2 v8.7 + Cell 3 v4.3.4
+============================================================================
+地號格式測試：全部通過
+地段查詢標準化測試：全部通過（無人工別名）
+地段名稱比對測試：全部通過
+======================================================================
+======================================================================
+Cell 2 v8.7：429 首次即切換瀏覽器備援＋DIRECT 全域冷卻斷路器＋JSONL 續跑＋雙座標
+正式輸出：/content
+DIRECT 最小間隔：1.00 秒
+429 策略：同筆 429 不重試、立即備援；其他暫時錯誤最多 2 次 DIRECT；無 Retry-After 時冷卻=[15, 30, 60] 秒
+JSONL checkpoint：/content/cell2_checkpoint_state.jsonl
+======================================================================
+======================================================================
+Cell 2 v8.7 正式整合：NLSC 地號／地址批次座標查詢＋429快速備援＋雙座標
+======================================================================
+======================================================================
+Cell 2 v8.7 輸入檔選擇
+請上傳本次要查詢的 .xlsx、.xls 或 .csv 檔案。
+若取消或未選擇檔案，將依序搜尋 /content/input.xlsx、input.xls、input.csv。
+======================================================================
+
+     
+     input11502full.xlsx(application/vnd.openxmlformats-officedocument.spreadsheetml.sheet) - 61581 bytes, last modified: n/a - 100% done
+      // Copyright 2017 Google LLC
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+/**
+ * @fileoverview Helpers for google.colab Python module.
+ */
+(function(scope) {
+function span(text, styleAttributes = {}) {
+  const element = document.createElement('span');
+  element.textContent = text;
+  for (const key of Object.keys(styleAttributes)) {
+    element.style[key] = styleAttributes[key];
+  }
+  return element;
+}
+
+// Max number of bytes which will be uploaded at a time.
+const MAX_PAYLOAD_SIZE = 100 * 1024;
+
+function _uploadFiles(inputId, outputId) {
+  const steps = uploadFilesStep(inputId, outputId);
+  const outputElement = document.getElementById(outputId);
+  // Cache steps on the outputElement to make it available for the next call
+  // to uploadFilesContinue from Python.
+  outputElement.steps = steps;
+
+  return _uploadFilesContinue(outputId);
+}
+
+// This is roughly an async generator (not supported in the browser yet),
+// where there are multiple asynchronous steps and the Python side is going
+// to poll for completion of each step.
+// This uses a Promise to block the python side on completion of each step,
+// then passes the result of the previous step as the input to the next step.
+function _uploadFilesContinue(outputId) {
+  const outputElement = document.getElementById(outputId);
+  const steps = outputElement.steps;
+
+  const next = steps.next(outputElement.lastPromiseValue);
+  return Promise.resolve(next.value.promise).then((value) => {
+    // Cache the last promise value to make it available to the next
+    // step of the generator.
+    outputElement.lastPromiseValue = value;
+    return next.value.response;
+  });
+}
+
+/**
+ * Generator function which is called between each async step of the upload
+ * process.
+ * @param {string} inputId Element ID of the input file picker element.
+ * @param {string} outputId Element ID of the output display.
+ * @return {!Iterable<!Object>} Iterable of next steps.
+ */
+function* uploadFilesStep(inputId, outputId) {
+  const inputElement = document.getElementById(inputId);
+  inputElement.disabled = false;
+
+  const outputElement = document.getElementById(outputId);
+  outputElement.innerHTML = '';
+
+  const pickedPromise = new Promise((resolve) => {
+    inputElement.addEventListener('change', (e) => {
+      resolve(e.target.files);
+    });
+  });
+
+  const cancel = document.createElement('button');
+  inputElement.parentElement.appendChild(cancel);
+  cancel.textContent = 'Cancel upload';
+  const cancelPromise = new Promise((resolve) => {
+    cancel.onclick = () => {
+      resolve(null);
+    };
+  });
+
+  // Wait for the user to pick the files.
+  const files = yield {
+    promise: Promise.race([pickedPromise, cancelPromise]),
+    response: {
+      action: 'starting',
+    }
+  };
+
+  cancel.remove();
+
+  // Disable the input element since further picks are not allowed.
+  inputElement.disabled = true;
+
+  if (!files) {
+    return {
+      response: {
+        action: 'complete',
+      }
+    };
+  }
+
+  for (const file of files) {
+    const li = document.createElement('li');
+    li.append(span(file.name, {fontWeight: 'bold'}));
+    li.append(span(
+        `(${file.type || 'n/a'}) - ${file.size} bytes, ` +
+        `last modified: ${
+            file.lastModifiedDate ? file.lastModifiedDate.toLocaleDateString() :
+                                    'n/a'} - `));
+    const percent = span('0% done');
+    li.appendChild(percent);
+
+    outputElement.appendChild(li);
+
+    const fileDataPromise = new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        resolve(e.target.result);
+      };
+      reader.readAsArrayBuffer(file);
+    });
+    // Wait for the data to be ready.
+    let fileData = yield {
+      promise: fileDataPromise,
+      response: {
+        action: 'continue',
+      }
+    };
+
+    // Use a chunked sending to avoid message size limits. See b/62115660.
+    let position = 0;
+    do {
+      const length = Math.min(fileData.byteLength - position, MAX_PAYLOAD_SIZE);
+      const chunk = new Uint8Array(fileData, position, length);
+      position += length;
+
+      const base64 = btoa(String.fromCharCode.apply(null, chunk));
+      yield {
+        response: {
+          action: 'append',
+          file: file.name,
+          data: base64,
+        },
+      };
+
+      let percentDone = fileData.byteLength === 0 ?
+          100 :
+          Math.round((position / fileData.byteLength) * 100);
+      percent.textContent = `${percentDone}% done`;
+
+    } while (position < fileData.byteLength);
+  }
+
+  // All done.
+  yield {
+    response: {
+      action: 'complete',
+    }
+  };
+}
+
+scope.google = scope.google || {};
+scope.google.colab = scope.google.colab || {};
+scope.google.colab._files = {
+  _uploadFiles,
+  _uploadFilesContinue,
+};
+})(self);
+ 串流輸出內容已截斷至最後 5000 行。
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+[579/815] 重新查詢 436/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉青埔子 / 10430000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+[580/815] 重新查詢 437/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉青埔子 / 11220000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+[581/815] 重新查詢 438/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉青埔子 / 11230000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+[582/815] 重新查詢 439/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉青埔子 / 11240000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+[583/815] 重新查詢 440/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉青埔子 / 11270000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+[584/815] 重新查詢 441/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉青埔子 / 13540000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+[585/815] 重新查詢 442/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉青埔子 / 15230001
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+[586/815] 重新查詢 443/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉青埔子 / 15230002
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+[589/815] 重新查詢 444/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉青埔子 / 15640000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉青埔子
+[590/815] 重新查詢 445/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂 / 04520000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+[592/815] 重新查詢 446/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂 / 04530000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+[594/815] 重新查詢 447/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂 / 04750000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+[595/815] 重新查詢 448/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂 / 04760000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+[596/815] 重新查詢 449/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂 / 04770000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+[597/815] 重新查詢 450/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂 / 04790000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+[598/815] 重新查詢 451/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂 / 04800000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+[599/815] 重新查詢 452/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂 / 04950000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+[600/815] 重新查詢 453/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂 / 04960000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+[601/815] 重新查詢 454/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂 / 04970000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉後湖埔頂
+[602/815] 重新查詢 455/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉崁頭 / 07800000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉崁頭
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉崁頭
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉崁頭
+[603/815] 重新查詢 456/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉崁頭 / 07810000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉崁頭
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉崁頭
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉崁頭
+[604/815] 重新查詢 457/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉崁頭 / 07840000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉崁頭
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉崁頭
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉崁頭
+[605/815] 重新查詢 458/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉崁頭 / 07850000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉崁頭
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉崁頭
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉崁頭
+[606/815] 重新查詢 459/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉崁頭 / 08060000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉崁頭
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉崁頭
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉崁頭
+[607/815] 重新查詢 460/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉崁頭 / 19890000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉崁頭
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉崁頭
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉崁頭
+[608/815] 重新查詢 461/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉崁頭 / 19900000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉崁頭
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉崁頭
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉崁頭
+[609/815] 重新查詢 462/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉瑞興 / 10690000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉瑞興
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉瑞興
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉瑞興
+[610/815] 重新查詢 463/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉瑞興 / 10700000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉瑞興
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉瑞興
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉瑞興
+[611/815] 重新查詢 464/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉瑞興 / 10710001
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉瑞興
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉瑞興
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉瑞興
+[612/815] 重新查詢 465/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興十一股 / 05320000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興十一股
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興十一股
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興十一股
+[613/815] 重新查詢 466/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興十一股 / 05320001
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興十一股
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興十一股
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興十一股
+[614/815] 重新查詢 467/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 03470000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[615/815] 重新查詢 468/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 03480000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[616/815] 重新查詢 469/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 04000000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[619/815] 重新查詢 470/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 04010000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[620/815] 重新查詢 471/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 04590000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[621/815] 重新查詢 472/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 04600000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[622/815] 重新查詢 473/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 04610000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[623/815] 重新查詢 474/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 04620000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[624/815] 重新查詢 475/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 04630000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[625/815] 重新查詢 476/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 04810000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[626/815] 重新查詢 477/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 04820000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[627/815] 重新查詢 478/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 04830000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[628/815] 重新查詢 479/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 04840000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[629/815] 重新查詢 480/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 04850000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[630/815] 重新查詢 481/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 05040000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[631/815] 重新查詢 482/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 05040001
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[632/815] 重新查詢 483/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 05050000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[633/815] 重新查詢 484/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 05060000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[634/815] 重新查詢 485/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 05090000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[635/815] 重新查詢 486/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 05100000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[636/815] 重新查詢 487/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 05110000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[637/815] 重新查詢 488/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 05120000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[638/815] 重新查詢 489/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 05190000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[641/815] 重新查詢 490/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 05280000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[643/815] 重新查詢 491/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 05290000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[645/815] 重新查詢 492/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 05300000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[647/815] 重新查詢 493/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 05440000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[648/815] 重新查詢 494/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 05450000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[649/815] 重新查詢 495/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 05480000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[650/815] 重新查詢 496/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 05690000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[655/815] 重新查詢 497/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 05700000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[660/815] 重新查詢 498/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 05870000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[661/815] 重新查詢 499/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 06250000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[662/815] 重新查詢 500/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 06250001
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[663/815] 重新查詢 501/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 06290000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[664/815] 重新查詢 502/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 06300000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[665/815] 重新查詢 503/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 06500000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[666/815] 重新查詢 504/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 06510000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[667/815] 重新查詢 505/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 06520000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[668/815] 重新查詢 506/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 06530000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[669/815] 重新查詢 507/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 06540000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[670/815] 重新查詢 508/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 07110000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[671/815] 重新查詢 509/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 07230000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[672/815] 重新查詢 510/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 07240000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[673/815] 重新查詢 511/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 07240001
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[674/815] 重新查詢 512/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 07340000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[675/815] 重新查詢 513/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 07470000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[676/815] 重新查詢 514/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 09230000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[678/815] 重新查詢 515/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 10170000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[679/815] 重新查詢 516/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 10190000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[680/815] 重新查詢 517/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 10200000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[681/815] 重新查詢 518/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 10210000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[682/815] 重新查詢 519/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 10400000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
+  [DEBUG] 目前地段選單前20項：
+    上坑段
+    大埔段
+    中崙段
+    文昌段
+    永寧段
+    池和段
+    坑子口段
+    坪頂段
+    忠信段
+    明新段
+    松柏二段
+    松柏段
+    青埔子段
+    後湖段坡子頭小段
+    後湖段埔和小段
+    後湖段埔頂小段
+    紅毛段
+    重興二段
+    重興段
+    員山段
+  [ERROR] RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+Traceback (most recent call last):
+  File "/tmp/ipykernel_1062/3921300539.py", line 5271, in main
+    result = await query_one_browser(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6730, in _speed_query_one_browser_v5
+    return await _v6_direct_query_one_browser(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6440, in _v6_direct_query_one_browser
+    section_info = await _v6_prepare_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6313, in _v6_prepare_section
+    catalog, first_info = await _v4_build_area_catalog(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 6094, in _v4_build_area_catalog
+    section_info = await _original_set_nlsc_section(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/tmp/ipykernel_1062/3921300539.py", line 1564, in set_nlsc_section
+    raise RuntimeError(
+    ...<4 lines>...
+    )
+RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+
+  ERROR HTTP= 錯誤=RuntimeError: 找不到地段：新竹縣 / 新豐鄉 / 新豐鄉福興後湖子
+[684/815] 重新查詢 520/643 | 地號 | 新竹縣 / 新豐鄉 / 新豐鄉福興後湖子 / 11310000
+  鄉鎮市區已匹配：新豐鄉 -> 新豐鄉
