@@ -29525,3 +29525,10 @@ RuntimeError: V99：最終路線未通過每日工時／可達性／VA／Physica
 [CELL4_STAGE_TIME] status=PASS | elapsed=0.51s | stage=TIME Dijkstra Dijkstra batch 224/229
 [CELL4_STAGE_TIME] status=PASS | elapsed=0.51s | stage=TIME Dijkstra Dijkstra batch 65/229
 [GITHUB_UPLOAD_TARGET]=https://github.com/CHLINX/fro/blob/fro-upload/2026-12-07/Cell4_v65.85.7.205_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
+[GITHUB_UPLOAD_STATUS]=SUCCESS
+[GITHUB_READBACK_STATUS]=PASS
+[GITHUB_BLOB_SHA]=1b4b3dcd8058f08c8e16bad88f9a1bfb1e3b3f15
+[GITHUB_READBACK_SHA256]=ad0f71334061d2087117792451ca810d3122fc678777923d3f3630c4e30bdf3f
+[GITHUB_BRANCH]=fro-upload/2026-12-07
+[GITHUB_FILE_URL]=https://github.com/CHLINX/fro/blob/fro-upload/2026-12-07/Cell4_v65.85.7.205_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
+[執行備忘錄] GitHub 執行結果：https://github.com/CHLINX/fro/blob/fro-upload/2026-12-07/Cell4_v65.85.7.205_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
