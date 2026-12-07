@@ -4271,7 +4271,8 @@ def build_display_name(result):
         return ""
 
     query_mode = clean_text(result.get("查詢方式", ""))
-    city = clean_text(result.get("縣市", ""))
+    # 使用原始輸入縣市建立續跑鍵；正式「縣市」欄可保存 NLSC 校正後的縣市。
+    city = clean_text(result.get("輸入縣市", "")) or clean_text(result.get("縣市", ""))
     area = clean_text(result.get("鄉鎮市區", ""))
     section = clean_text(result.get("地段", ""))
     resolved_section = clean_text(result.get("查詢地段", ""))
@@ -4659,11 +4660,18 @@ def apply_input_fields_to_result(result, row, idx):
     result_area = clean_text(
         result.get("鄉鎮市區", "")
     )
+    result_city = clean_text(result.get("縣市", ""))
     keep_resolved_area = (
         clean_text(result.get("狀態", "")) == "OK"
         and query_mode in {"地號", "地址"}
         and bool(result_area)
         and area_name_matches(area, result_area)
+    )
+    keep_resolved_city = (
+        clean_text(result.get("狀態", "")) == "OK"
+        and query_mode == "地號"
+        and bool(result_city)
+        and keep_resolved_area
     )
 
     result["名稱"] = clean_text(row.get("名稱", ""))
@@ -4672,7 +4680,9 @@ def apply_input_fields_to_result(result, row, idx):
     result["勘查狀態"] = normalize_inspection_status(
         row.get("勘查狀態", "")
     )
-    result["縣市"] = city
+    # 留存原始輸入縣市供續跑鍵使用；縣市欄顯示 NLSC 唯一命中的正式縣市。
+    result["輸入縣市"] = city
+    result["縣市"] = result_city if keep_resolved_city else city
     result["鄉鎮市區"] = result_area if keep_resolved_area else area
 
     # v8.1：地號案件的「地段」改以 NLSC 實際命中的正式選單名稱為準。
@@ -5491,6 +5501,10 @@ async def main():
                         landno=landno,
                         section_cache=section_cache,
                     )
+
+                    # 地號定位若自動校正縣市／鄉鎮，後續次要門牌查詢亦沿用校正結果。
+                    city = clean_text(result.get("縣市", city))
+                    area = clean_text(result.get("鄉鎮市區", area))
 
                     # v8.4.1：地號＋地址案件，主座標一定保留地號定位；
                     # 另外查一次地址座標，供 Cell 4 判斷實際進場道路。
