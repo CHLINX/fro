@@ -4708,18 +4708,25 @@ def apply_input_fields_to_result(result, row, idx):
         result.get("鄉鎮市區", "")
     )
     result_city = clean_text(result.get("縣市", ""))
-    keep_resolved_area = (
-        clean_text(result.get("狀態", "")) == "OK"
-        and query_mode in {"地號", "地址"}
+    # 地號案件只要已唯一命中 NLSC 正式地段，即使後續座標請求失敗，
+    # 仍保留已核實的縣市／鄉鎮；地址案件維持原本成功才採用正式鄉鎮的規則。
+    resolved_land_location = (
+        query_mode == "地號"
+        and bool(result_city)
         and bool(result_area)
+        and bool(clean_text(result.get("查詢地段", "")))
         and area_name_matches(area, result_area)
     )
-    keep_resolved_city = (
-        clean_text(result.get("狀態", "")) == "OK"
-        and query_mode == "地號"
-        and bool(result_city)
-        and keep_resolved_area
+    keep_resolved_area = (
+        resolved_land_location
+        or (
+            clean_text(result.get("狀態", "")) == "OK"
+            and query_mode == "地址"
+            and bool(result_area)
+            and area_name_matches(area, result_area)
+        )
     )
+    keep_resolved_city = resolved_land_location
 
     result["名稱"] = clean_text(row.get("名稱", ""))
     result["本筆面積(公頃)"] = parse_area_value(row.get("本筆面積(公頃)", ""))
