@@ -1545,23 +1545,52 @@ async def _v21_load_area_candidates(page, requested_area):
         city_text = city_item["city_text"]
         city_value = city_item["city_value"]
         try:
+            previous_city_value = clean_text(
+                await page.input_value("#land_city")
+            )
+            previous_area_options = await get_options(
+                page, "#land_area_office option"
+            )
+            previous_area_signature = tuple(
+                (clean_text(x.get("text", "")), clean_text(x.get("value", "")))
+                for x in previous_area_options
+            )
+
             await page.select_option(
                 "#land_city", value=city_value, force=True
             )
             area_options = []
             for _ in range(_V21_ADMIN_SCAN_POLL_COUNT):
-                await page.wait_for_timeout(120)
-                area_options = await get_options(page, "#land_area_office option")
-                area_options = [
-                    {"text": clean_text(x.get("text", "")),
-                     "value": clean_text(x.get("value", ""))}
-                    for x in area_options
-                    if clean_text(x.get("text", "")) and clean_text(x.get("value", ""))
-                ]
-                if area_options:
-                    break
+                await page.wait_for_timeout(150)
+                current_city_value = clean_text(
+                    await page.input_value("#land_city")
+                )
+                if current_city_value != city_value:
+                    continue
+
+                raw_area_options = await get_options(
+                    page, "#land_area_office option"
+                )
+                current_signature = tuple(
+                    (clean_text(x.get("text", "")), clean_text(x.get("value", "")))
+                    for x in raw_area_options
+                )
+                # 若縣市確實改變，必須看到鄉鎮選單刷新；同一縣市則可沿用目前選單。
+                if (
+                    previous_city_value == city_value
+                    or current_signature != previous_area_signature
+                ):
+                    area_options = [
+                        {"text": clean_text(x.get("text", "")),
+                         "value": clean_text(x.get("value", ""))}
+                        for x in raw_area_options
+                        if clean_text(x.get("text", "")) and clean_text(x.get("value", ""))
+                    ]
+                    if area_options:
+                        break
+
             if not area_options:
-                raise RuntimeError("縣市切換後未取得鄉鎮市區選單")
+                raise RuntimeError("縣市切換後未確認鄉鎮市區選單已更新")
 
             area_names.extend(x["text"] for x in area_options)
             for area_item in area_options:
@@ -1615,6 +1644,18 @@ async def _v21_get_candidate_sections(page, candidate):
     if key in _V21_SECTION_OPTIONS_CACHE:
         return _V21_SECTION_OPTIONS_CACHE[key]
 
+    previous_city_value = clean_text(await page.input_value("#land_city"))
+    previous_area_value = clean_text(await page.input_value("#land_area_office"))
+    previous_section_options = await get_options(page, "#land_section option")
+    previous_section_signature = tuple(
+        (clean_text(x.get("text", "")), clean_text(x.get("value", "")))
+        for x in previous_section_options
+    )
+    same_location = (
+        previous_city_value == key[0]
+        and previous_area_value == key[1]
+    )
+
     await page.select_option(
         "#land_city", value=candidate["city_value"], force=True
     )
@@ -1638,6 +1679,18 @@ async def _v21_get_candidate_sections(page, candidate):
     for _ in range(_V21_SECTION_POLL_COUNT):
         await page.wait_for_timeout(200)
         options = await get_options(page, "#land_section option")
+        signature = tuple(
+            (clean_text(x.get("text", "")), clean_text(x.get("value", "")))
+            for x in options
+        )
+        current_city_value = clean_text(await page.input_value("#land_city"))
+        current_area_value = clean_text(await page.input_value("#land_area_office"))
+
+        if current_city_value != key[0] or current_area_value != key[1]:
+            continue
+        if not same_location and signature == previous_section_signature:
+            continue
+
         section_options = [
             {"text": clean_text(x.get("text", "")),
              "value": clean_text(x.get("value", ""))}
@@ -1649,11 +1702,10 @@ async def _v21_get_candidate_sections(page, candidate):
 
     if not section_options:
         raise RuntimeError(
-            f"NLSC 未取得地段選單：{candidate['city_text']}/{candidate['area_text']}"
+            f"NLSC 未確認地段選單已刷新：{candidate['city_text']}/{candidate['area_text']}"
         )
     _V21_SECTION_OPTIONS_CACHE[key] = section_options
     return section_options
-
 
 async def set_nlsc_section(page, city, area, section):
     """
