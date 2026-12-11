@@ -34540,3 +34540,10 @@ MOTOR 顯示名稱範例：['農業部農糧署北區分署', '新竹縣新豐�
 [CELL4_STAGE_TIME] status=PASS | elapsed=0.42s | stage=TIME Dijkstra Dijkstra batch 62/229
 [CELL4_STAGE_TIME] status=PASS | elapsed=0.41s | stage=TIME Dijkstra Dijkstra batch 184/229
 [GITHUB_UPLOAD_TARGET]=https://github.com/CHLINX/fro/blob/fro-upload/2026-12-11/Cell4_v65.85.7.210_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
+[GITHUB_UPLOAD_STATUS]=SUCCESS
+[GITHUB_READBACK_STATUS]=PASS
+[GITHUB_BLOB_SHA]=8f41a6f6c3e1733db5ca39fc47aa41b8d3e4248a
+[GITHUB_READBACK_SHA256]=645e8be33d68836d9cb053c765b1e65bc0ccf85963010653665caff86fee6426
+[GITHUB_BRANCH]=fro-upload/2026-12-11
+[GITHUB_FILE_URL]=https://github.com/CHLINX/fro/blob/fro-upload/2026-12-11/Cell4_v65.85.7.210_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
+[執行備忘錄] GitHub 執行結果：https://github.com/CHLINX/fro/blob/fro-upload/2026-12-11/Cell4_v65.85.7.210_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
