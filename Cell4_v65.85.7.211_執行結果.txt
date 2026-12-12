@@ -1,0 +1,498 @@
+==============================================================================
+CELL4_VERSION=v65.85.7.211
+CELL4_LOG_PATH=/content/Cell4_v65.85.7.211_執行結果.txt
+[CELL4_OUTPUT_VIEW]=ROLLING_LAST_60_LINES | full_log=ENABLED
+[CELL4_OUTPUT_RENDERER]=LAUNCHER_ONLY | nested_display=DISABLED
+[V98_BACKUP_POLICY]=GITHUB_ROLLING_LATEST | interval=15min | readback=BYTE_FOR_BYTE | browser_download=DISABLED
+CELL4_RUN_STARTED_TW=2026-12-12T10:31:10+08:00
+==============================================================================
+[GITHUB_TOKEN_PREFLIGHT]=AVAILABLE
+INPUT_FRESHNESS_STATUS=PASS_SELECTED_LATEST_MODIFIED
+INPUT_SELECTED_PATH=/content/result.xlsx
+INPUT_SELECTED_SHA256=62778fcff4bb3262625caad9ac0f7d99af0870134b10cd1ca94cfc3c255a8835
+INPUT_SELECTED_SIZE_BYTES=758254
+INPUT_SELECTED_MTIME_NS=1797040482025565779
+INPUT_CANDIDATE_AUDIT=[{"mtime_ns": 1797040482025565779, "path": "/content/result.xlsx", "sha256": "62778fcff4bb3262625caad9ac0f7d99af0870134b10cd1ca94cfc3c255a8835", "size_bytes": 758254}]
+ROUTE_CONFIG_SELECTION=NEW_UPLOAD | PATH=/content/input_route_config.xlsx
+已使用本次上傳的路線設定檔：/content/input_route_config.xlsx
+[V98_RESUME_RESTORE_STAGE] EARLY_SELECTION | after_route_config_import_or_reuse=YES | validation=DEFERRED_UNTIL_RUN_SIGNATURE
+[V98_RESUME_RESTORE_STAGE] EARLY_SELECTION_CAPTURED | action=cancel | next=LOAD_ROUTE_CONFIG_AND_BUILD_SIGNATURE
+Cell 4 v65.85.7.211｜Cell 2 輸入：/content/result.xlsx
+CELL4_PROGRESS_REPORTING=ENABLED | interval=20s | heartbeat=30s | upload_card=INLINE_CELL_OUTPUT
+======================================================================
+Cell 4 儲存模式：固定 /content（CONTENT_ONLY）
+Cell 4 OSM 快取： /content/巡田最速適_Cell4_Fallback/CELL4_OSM_CACHE
+Google Drive：完全不偵測、不掛載、不讀寫。
+跨 Runtime 保存方式：下載 Cell4 續跑備份 ZIP；下次執行時可上傳還原。
+注意：若未下載備份，/content 被 Runtime 清除後無法復原。
+======================================================================
+[CELL4_READ_START] 路線設定檔 RouteConfig | path=/content/input_route_config.xlsx | source_size=12.30 KiB
+[CELL4_STAGE_START] 讀取 Excel：路線設定檔 RouteConfig
+[CELL4_STAGE_DONE] 讀取 Excel：路線設定檔 RouteConfig | stage_elapsed=0.05s | run_elapsed=15.9s | status=PASS
+[CELL4_READ_DONE] 路線設定檔 RouteConfig | rows=55 | columns=4 | source_size=12.30 KiB | source_read_rate=0.25 MiB/s | elapsed=0.05s
+路線設定檔關鍵值檢查：
+  規劃模式 = '分日'
+  交通工具 = '只算機車'
+  每點停留時間 = 3
+  每日可勘查時間 = 5
+  機車平均速度 = 30
+  汽車平面道路平均速度 = 40
+  汽車高速公路平均速度 = 100
+  汽車快速公路平均速度 = 70
+  臺31～臺39高鐵橋下道路成本倍率 = ×0.95
+  臺61～臺89快速公路平面側車道成本倍率 = ×0.95
+  Motorcycle designated 道路成本倍率 = ×0.85
+  Motor_vehicle designated 道路成本倍率 = ×0.90
+  Service 道路成本倍率 = ×1.00
+  Living Street 道路成本倍率 = ×1.00
+  Track 產業道路成本倍率 = ×2.00
+  未鋪面路面成本倍率 = ×2.00
+  Destination 限制道路成本倍率 = ×1.15
+  汽車 Service 一般道路成本倍率 = ×1.30
+  汽車 Service Alley 成本倍率 = ×3.50
+  汽車 Service Driveway 成本倍率 = ×3.00
+  汽車 Service Parking Aisle 成本倍率 = ×4.00
+  汽車 Living Street 成本倍率 = ×1.20
+  汽車 Track 產業道路成本倍率 = ×6.00
+  汽車 Track grade4／grade5 附加倍率 = ×1.30
+  汽車 Track／Service narrow=yes 附加倍率 = ×1.25
+  汽車未鋪面道路成本倍率 = ×3.00
+  汽車未鋪面窄幅道路附加倍率 = ×1.50
+  汽車 Destination 道路成本倍率 = ×1.20
+  汽車 Conditional 限制道路成本倍率 = ×5.00
+  汽車窄幅 Service／Track 成本倍率 = ×4.00
+  汽車人工指定避免道路成本倍率 = ×20.00
+  汽車窄幅道路判定寬度 = 3.50 m
+======================================================================
+載入路線規劃設定檔
+設定檔： /content/input_route_config.xlsx
+交通工具設定：只算機車
+每點停留時間：3 分鐘
+每日可勘查時間：5 小時
+機車平均速度：30 km/h
+機車路網資格：普通重型機車｜高速／快速公路主線與匝道：禁止
+機車道路成本倍率：臺31～39橋下×0.95 | 臺61～89平面側車道×0.95 | Motorcycle designated×0.85 | Motor_vehicle designated×0.90 | Service×1.00 | Living Street×1.00 | Track×2.00 | Unpaved×2.00 | Destination×1.15
+汽車平面道路平均速度：40 km/h
+汽車高速公路平均速度：100 km/h
+汽車快速公路平均速度：70 km/h
+汽車道路成本倍率：Service×1.30 | Alley×3.50 | Driveway×3.00 | Parking Aisle×4.00 | Living Street×1.20 | Track×6.00 | Unpaved×3.00 | Destination×1.20 | Conditional×5.00 | 窄幅加權×4.00 | 人工避免×20.00
+汽車人工路段設定檔：找不到 /content/input_car_forbidden_segments.xlsx → 略過
+
+======================================================================
+Cell 4 續跑進度
+======================================================================
+進度檔案位置： /content/巡田最速適_Cell4_Fallback/CELL4_CHECKPOINTS
+儲存位置：/content（v161 固定 CONTENT_ONLY；不使用 Google Drive）
+
+======================================================================
+Cell 4 RAM 安全檢查
+======================================================================
+RAM 總量：12.67 GB
+RAM 可用：10.09 GB
+BOTH 模式執行方式：逐模式（RAM 安全模式；平行門檻=18 GB）
+[V182_PLANNING_MODE_CONFIG] 分日 | route_solver=FRESH | data_cache=VERIFY_AND_REUSE
+[V139_LIVE_OSM_CSV] generation_gate=START | parcel_rows=3,659 | address_rows=0
+[CELL4_PROJECTED_PARCEL_CACHE_CHECK] START | bundle=/content/CELL4_PROJECTED_PARCELS_EPSG3826.zip | exists=True
+[CELL4_PROJECTED_PARCEL_CACHE] VALID | path=/content/CELL4_PROJECTED_PARCELS_EPSG3826.zip | rows=3,660 | crs=EPSG:3826 | skip_projection=YES
+[V139_LIVE_OSM_PARCELS] 有效=3659 | 略過=1 | 略過原因樣本=[{'地籍資料列索引': '0', '原因': '空幾何或非 Polygon'}]
+[CELL4_PROJECTED_PARCEL_PREFLIGHT] READY | source_rows=3,660 | projected_rows=3,660 | valid_parcels=3,659 | cache_reused=True | source_sha256=d8f51e552b78caaf7a3126597259edf40f1f6aa12aac513013628693b9dac9e3
+[CELL4_PROJECTED_PARCEL_CACHE_CHECK] PASS | projection_skipped=True | valid_parcels=3,659 | next=OSM_GEOMETRY_QUERY
+[V180_OSM_SOURCE_POLICY] MOTOR=GEOFABRIK_ONLINE_PBF_FIRST | geofabrik_max_age_h=72.0 | targeted_way_node_checks=DISABLED | OVERPASS=FALLBACK_ONLY
+[CELL4_PROJECTED_PARCEL_PREPARED] REUSE_IN_MEMORY | parcels=3,659 | cache_used=True
+[GEOFABRIK_REMOTE_VERSION] FETCH | method=HEAD | Last-Modified=Sat, 12 Dec 2026 00:17:19 GMT | size=334502717 | ETag="13f01b3d-66264bb50f67e" | validator=STRONG_ETAG
+[V180_GEOFABRIK_ONLINE_SNAPSHOT] status=ACCEPT | {"age_hours": 2.239, "max_age_hours": 72.0, "published_at_utc": "2026-12-12T00:17:19Z", "targeted_way_node_checks": false}
+[V139_PBF_FEATURE_CACHE] MISS | reason=NO_CANDIDATE_FILES_IN_OSM_CACHE_DIR
+[GEOFABRIK_REMOTE_VERSION] REUSE | age=16.2s | Last-Modified=Sat, 12 Dec 2026 00:17:19 GMT | size=334502717
+[V180_GEOFABRIK_ONLINE_SNAPSHOT] status=ACCEPT | {"age_hours": 2.244, "max_age_hours": 72.0, "published_at_utc": "2026-12-12T00:17:19Z", "targeted_way_node_checks": false}
+Geofabrik 台灣 PBF 需更新／首次下載。 遠端 Last-Modified=Sat, 12 Dec 2026 00:17:19 GMT; 預期大小=334502717
+Geofabrik PBF 下載進度：33,554,432 bytes
+Geofabrik PBF 下載進度：67,108,864 bytes
+Geofabrik PBF 下載進度：100,663,296 bytes
+Geofabrik PBF 下載進度：134,217,728 bytes
+Geofabrik PBF 下載進度：167,772,160 bytes
+Geofabrik PBF 下載進度：201,326,592 bytes
+Geofabrik PBF 下載進度：234,881,024 bytes
+Geofabrik PBF 下載進度：268,435,456 bytes
+Geofabrik PBF 下載進度：301,989,888 bytes
+Geofabrik 台灣 PBF 已保存：/content/巡田最速適_Cell4_Fallback/CELL4_OSM_CACHE/taiwan-latest.osm.pbf | size=334,502,717 bytes | SHA256=dc231ec3fa82b0a4e184b3a3d3f70a17aaef0a4026cd8287f04c995e38d0f56e
+安裝 PBF 解析器 pyrosm==0.26.0（同次擷取道路及水體）...
+========================================================================
+v139｜同一份已驗證 Geofabrik PBF 擷取 highway=* 與水體資料
+Cell3=/content/CELL3_HANDOFF.pkl | 有效地籍=3659 | PBF age=2.24h | 完整 MOTOR 範圍 W/S/E/N=[120.9144135, 24.8241577, 121.3786666, 25.1292481] | buffer=7000m | parser=pyrosm out_of_core
+即時來源：Geofabrik Taiwan PBF；同一解析工作同時擷取所有 highway Way 與 waterway/water/wetland/reservoir。
+Reading taiwan-latest.osm.pbf took 01:07
+[V139_PBF_FEATURE_CACHE] STORED | file=v139_pbf_highway_water_a3ff41585723e0f959be990c.pkl.gz | pbf_sha256=dc231ec3fa82b0a4... | pbf_etag="13f01b3d-66264bb50f67e"
+[V139_PBF_FEATURE_EXTRACT] total_features=127,567 | highway_way_candidates=79,559 | within_250m_ways=7,682 | water_features=8,092 | tagged_waterways=4,762 | pbf_parser_line_rows=79,559 | extract_elapsed=352.09s
+[V139_PBF_NEAREST] 地籍=3659 | highway候選=7682 | 搜尋半徑=250m | PBF age=2.24h
+[V139_PBF_NEAREST] 20/3659 parcels | selected_Way_rows=20 | no_road=0
+[V139_PBF_NEAREST] 40/3659 parcels | selected_Way_rows=41 | no_road=0
+[V139_PBF_NEAREST] 60/3659 parcels | selected_Way_rows=61 | no_road=0
+[V139_PBF_NEAREST] 80/3659 parcels | selected_Way_rows=81 | no_road=0
+[V139_PBF_NEAREST] 100/3659 parcels | selected_Way_rows=101 | no_road=0
+[V139_PBF_NEAREST] 120/3659 parcels | selected_Way_rows=121 | no_road=0
+[V139_PBF_NEAREST] 140/3659 parcels | selected_Way_rows=141 | no_road=0
+[V139_PBF_NEAREST] 160/3659 parcels | selected_Way_rows=161 | no_road=0
+[V139_PBF_NEAREST] 180/3659 parcels | selected_Way_rows=181 | no_road=0
+[V139_PBF_NEAREST] 200/3659 parcels | selected_Way_rows=201 | no_road=0
+[V139_PBF_NEAREST] 220/3659 parcels | selected_Way_rows=226 | no_road=0
+[V139_PBF_NEAREST] 240/3659 parcels | selected_Way_rows=246 | no_road=0
+[V139_PBF_NEAREST] 260/3659 parcels | selected_Way_rows=268 | no_road=0
+[V139_PBF_NEAREST] 280/3659 parcels | selected_Way_rows=288 | no_road=0
+[V139_PBF_NEAREST] 300/3659 parcels | selected_Way_rows=310 | no_road=0
+[V139_PBF_NEAREST] 320/3659 parcels | selected_Way_rows=330 | no_road=0
+[V139_PBF_NEAREST] 340/3659 parcels | selected_Way_rows=350 | no_road=0
+[V139_PBF_NEAREST] 360/3659 parcels | selected_Way_rows=373 | no_road=0
+[V139_PBF_NEAREST] 380/3659 parcels | selected_Way_rows=394 | no_road=0
+[V139_PBF_NEAREST] 400/3659 parcels | selected_Way_rows=414 | no_road=0
+[V139_PBF_NEAREST] 420/3659 parcels | selected_Way_rows=436 | no_road=0
+[V139_PBF_NEAREST] 440/3659 parcels | selected_Way_rows=456 | no_road=0
+[V139_PBF_NEAREST] 460/3659 parcels | selected_Way_rows=476 | no_road=0
+[V139_PBF_NEAREST] 480/3659 parcels | selected_Way_rows=496 | no_road=0
+[V139_PBF_NEAREST] 500/3659 parcels | selected_Way_rows=516 | no_road=0
+[V139_PBF_NEAREST] 520/3659 parcels | selected_Way_rows=536 | no_road=0
+[V139_PBF_NEAREST] 540/3659 parcels | selected_Way_rows=556 | no_road=0
+[V139_PBF_NEAREST] 560/3659 parcels | selected_Way_rows=576 | no_road=0
+[V139_PBF_NEAREST] 580/3659 parcels | selected_Way_rows=596 | no_road=0
+[V139_PBF_NEAREST] 600/3659 parcels | selected_Way_rows=616 | no_road=0
+[V139_PBF_NEAREST] 620/3659 parcels | selected_Way_rows=636 | no_road=0
+[V139_PBF_NEAREST] 640/3659 parcels | selected_Way_rows=656 | no_road=0
+[V139_PBF_NEAREST] 660/3659 parcels | selected_Way_rows=676 | no_road=0
+[V139_PBF_NEAREST] 680/3659 parcels | selected_Way_rows=696 | no_road=0
+[V139_PBF_NEAREST] 700/3659 parcels | selected_Way_rows=716 | no_road=0
+[V139_PBF_NEAREST] 720/3659 parcels | selected_Way_rows=736 | no_road=0
+[V139_PBF_NEAREST] 740/3659 parcels | selected_Way_rows=758 | no_road=0
+[V139_PBF_NEAREST] 760/3659 parcels | selected_Way_rows=778 | no_road=0
+[V139_PBF_NEAREST] 780/3659 parcels | selected_Way_rows=798 | no_road=0
+[V139_PBF_NEAREST] 800/3659 parcels | selected_Way_rows=818 | no_road=0
+[V139_PBF_NEAREST] 820/3659 parcels | selected_Way_rows=838 | no_road=0
+[V139_PBF_NEAREST] 840/3659 parcels | selected_Way_rows=858 | no_road=0
+[V139_PBF_NEAREST] 860/3659 parcels | selected_Way_rows=879 | no_road=0
+[V139_PBF_NEAREST] 880/3659 parcels | selected_Way_rows=899 | no_road=0
+[V139_PBF_NEAREST] 900/3659 parcels | selected_Way_rows=919 | no_road=0
+[V139_PBF_NEAREST] 920/3659 parcels | selected_Way_rows=939 | no_road=0
+[V139_PBF_NEAREST] 940/3659 parcels | selected_Way_rows=959 | no_road=0
+[V139_PBF_NEAREST] 960/3659 parcels | selected_Way_rows=979 | no_road=0
+[V139_PBF_NEAREST] 980/3659 parcels | selected_Way_rows=999 | no_road=0
+[V139_PBF_NEAREST] 1000/3659 parcels | selected_Way_rows=1019 | no_road=0
+[V139_PBF_NEAREST] 1020/3659 parcels | selected_Way_rows=1039 | no_road=0
+[V139_PBF_NEAREST] 1040/3659 parcels | selected_Way_rows=1059 | no_road=0
+[V139_PBF_NEAREST] 1060/3659 parcels | selected_Way_rows=1079 | no_road=0
+[V139_PBF_NEAREST] 1080/3659 parcels | selected_Way_rows=1100 | no_road=0
+[V139_PBF_NEAREST] 1100/3659 parcels | selected_Way_rows=1120 | no_road=0
+[V139_PBF_NEAREST] 1120/3659 parcels | selected_Way_rows=1140 | no_road=0
+[V139_PBF_NEAREST] 1140/3659 parcels | selected_Way_rows=1161 | no_road=0
+[V139_PBF_NEAREST] 1160/3659 parcels | selected_Way_rows=1181 | no_road=0
+[V139_PBF_NEAREST] 1180/3659 parcels | selected_Way_rows=1201 | no_road=0
+[V139_PBF_NEAREST] 1200/3659 parcels | selected_Way_rows=1221 | no_road=0
+[V139_PBF_NEAREST] 1220/3659 parcels | selected_Way_rows=1241 | no_road=0
+[V139_PBF_NEAREST] 1240/3659 parcels | selected_Way_rows=1261 | no_road=0
+[V139_PBF_NEAREST] 1260/3659 parcels | selected_Way_rows=1281 | no_road=0
+[V139_PBF_NEAREST] 1280/3659 parcels | selected_Way_rows=1301 | no_road=0
+[V139_PBF_NEAREST] 1300/3659 parcels | selected_Way_rows=1321 | no_road=0
+[V139_PBF_NEAREST] 1320/3659 parcels | selected_Way_rows=1342 | no_road=0
+[V139_PBF_NEAREST] 1340/3659 parcels | selected_Way_rows=1362 | no_road=0
+[V139_PBF_NEAREST] 1360/3659 parcels | selected_Way_rows=1382 | no_road=0
+[V139_PBF_NEAREST] 1380/3659 parcels | selected_Way_rows=1402 | no_road=0
+[V139_PBF_NEAREST] 1400/3659 parcels | selected_Way_rows=1422 | no_road=0
+[V139_PBF_NEAREST] 1420/3659 parcels | selected_Way_rows=1444 | no_road=0
+[V139_PBF_NEAREST] 1440/3659 parcels | selected_Way_rows=1464 | no_road=0
+[V139_PBF_NEAREST] 1460/3659 parcels | selected_Way_rows=1486 | no_road=0
+[V139_PBF_NEAREST] 1480/3659 parcels | selected_Way_rows=1506 | no_road=0
+[V139_PBF_NEAREST] 1500/3659 parcels | selected_Way_rows=1531 | no_road=0
+[V139_PBF_NEAREST] 1520/3659 parcels | selected_Way_rows=1553 | no_road=0
+[V139_PBF_NEAREST] 1540/3659 parcels | selected_Way_rows=1573 | no_road=0
+[V139_PBF_NEAREST] 1560/3659 parcels | selected_Way_rows=1593 | no_road=0
+[V139_PBF_NEAREST] 1580/3659 parcels | selected_Way_rows=1614 | no_road=0
+[V139_PBF_NEAREST] 1600/3659 parcels | selected_Way_rows=1635 | no_road=0
+[V139_PBF_NEAREST] 1620/3659 parcels | selected_Way_rows=1655 | no_road=0
+[V139_PBF_NEAREST] 1640/3659 parcels | selected_Way_rows=1675 | no_road=0
+[V139_PBF_NEAREST] 1660/3659 parcels | selected_Way_rows=1697 | no_road=0
+[V139_PBF_NEAREST] 1680/3659 parcels | selected_Way_rows=1719 | no_road=0
+[V139_PBF_NEAREST] 1700/3659 parcels | selected_Way_rows=1739 | no_road=0
+[V139_PBF_NEAREST] 1720/3659 parcels | selected_Way_rows=1759 | no_road=0
+[V139_PBF_NEAREST] 1740/3659 parcels | selected_Way_rows=1779 | no_road=0
+[V139_PBF_NEAREST] 1760/3659 parcels | selected_Way_rows=1799 | no_road=0
+[V139_PBF_NEAREST] 1780/3659 parcels | selected_Way_rows=1819 | no_road=0
+[V139_PBF_NEAREST] 1800/3659 parcels | selected_Way_rows=1841 | no_road=0
+[V139_PBF_NEAREST] 1820/3659 parcels | selected_Way_rows=1861 | no_road=0
+[V139_PBF_NEAREST] 1840/3659 parcels | selected_Way_rows=1881 | no_road=0
+[V139_PBF_NEAREST] 1860/3659 parcels | selected_Way_rows=1901 | no_road=0
+[V139_PBF_NEAREST] 1880/3659 parcels | selected_Way_rows=1921 | no_road=0
+[V139_PBF_NEAREST] 1900/3659 parcels | selected_Way_rows=1941 | no_road=0
+[V139_PBF_NEAREST] 1920/3659 parcels | selected_Way_rows=1961 | no_road=0
+[V139_PBF_NEAREST] 1940/3659 parcels | selected_Way_rows=1981 | no_road=0
+[V139_PBF_NEAREST] 1960/3659 parcels | selected_Way_rows=2001 | no_road=0
+[V139_PBF_NEAREST] 1980/3659 parcels | selected_Way_rows=2023 | no_road=0
+[V139_PBF_NEAREST] 2000/3659 parcels | selected_Way_rows=2043 | no_road=0
+[V139_PBF_NEAREST] 2020/3659 parcels | selected_Way_rows=2064 | no_road=0
+[V139_PBF_NEAREST] 2040/3659 parcels | selected_Way_rows=2084 | no_road=0
+[V139_PBF_NEAREST] 2060/3659 parcels | selected_Way_rows=2104 | no_road=0
+[V139_PBF_NEAREST] 2080/3659 parcels | selected_Way_rows=2124 | no_road=0
+[V139_PBF_NEAREST] 2100/3659 parcels | selected_Way_rows=2144 | no_road=0
+[V139_PBF_NEAREST] 2120/3659 parcels | selected_Way_rows=2164 | no_road=0
+[V139_PBF_NEAREST] 2140/3659 parcels | selected_Way_rows=2184 | no_road=0
+[V139_PBF_NEAREST] 2160/3659 parcels | selected_Way_rows=2204 | no_road=0
+[V139_PBF_NEAREST] 2180/3659 parcels | selected_Way_rows=2224 | no_road=0
+[V139_PBF_NEAREST] 2200/3659 parcels | selected_Way_rows=2244 | no_road=0
+[V139_PBF_NEAREST] 2220/3659 parcels | selected_Way_rows=2264 | no_road=0
+[V139_PBF_NEAREST] 2240/3659 parcels | selected_Way_rows=2284 | no_road=0
+[V139_PBF_NEAREST] 2260/3659 parcels | selected_Way_rows=2304 | no_road=0
+[V139_PBF_NEAREST] 2280/3659 parcels | selected_Way_rows=2324 | no_road=0
+[V139_PBF_NEAREST] 2300/3659 parcels | selected_Way_rows=2345 | no_road=0
+[V139_PBF_NEAREST] 2320/3659 parcels | selected_Way_rows=2365 | no_road=0
+[V139_PBF_NEAREST] 2340/3659 parcels | selected_Way_rows=2385 | no_road=0
+[V139_PBF_NEAREST] 2360/3659 parcels | selected_Way_rows=2406 | no_road=0
+[V139_PBF_NEAREST] 2380/3659 parcels | selected_Way_rows=2426 | no_road=0
+[V139_PBF_NEAREST] 2400/3659 parcels | selected_Way_rows=2446 | no_road=0
+[V139_PBF_NEAREST] 2420/3659 parcels | selected_Way_rows=2466 | no_road=0
+[V139_PBF_NEAREST] 2440/3659 parcels | selected_Way_rows=2486 | no_road=0
+[V139_PBF_NEAREST] 2460/3659 parcels | selected_Way_rows=2506 | no_road=0
+[V139_PBF_NEAREST] 2480/3659 parcels | selected_Way_rows=2526 | no_road=0
+[V139_PBF_NEAREST] 2500/3659 parcels | selected_Way_rows=2546 | no_road=0
+[V139_PBF_NEAREST] 2520/3659 parcels | selected_Way_rows=2566 | no_road=0
+[V139_PBF_NEAREST] 2540/3659 parcels | selected_Way_rows=2586 | no_road=0
+[V139_PBF_NEAREST] 2560/3659 parcels | selected_Way_rows=2606 | no_road=0
+[V139_PBF_NEAREST] 2580/3659 parcels | selected_Way_rows=2626 | no_road=0
+[V139_PBF_NEAREST] 2600/3659 parcels | selected_Way_rows=2646 | no_road=0
+[V139_PBF_NEAREST] 2620/3659 parcels | selected_Way_rows=2670 | no_road=0
+[V139_PBF_NEAREST] 2640/3659 parcels | selected_Way_rows=2690 | no_road=0
+[V139_PBF_NEAREST] 2660/3659 parcels | selected_Way_rows=2712 | no_road=0
+[V139_PBF_NEAREST] 2680/3659 parcels | selected_Way_rows=2737 | no_road=0
+[V139_PBF_NEAREST] 2700/3659 parcels | selected_Way_rows=2757 | no_road=0
+[V139_PBF_NEAREST] 2720/3659 parcels | selected_Way_rows=2777 | no_road=0
+[V139_PBF_NEAREST] 2740/3659 parcels | selected_Way_rows=2797 | no_road=0
+[V139_PBF_NEAREST] 2760/3659 parcels | selected_Way_rows=2817 | no_road=0
+[V139_PBF_NEAREST] 2780/3659 parcels | selected_Way_rows=2838 | no_road=0
+[V139_PBF_NEAREST] 2800/3659 parcels | selected_Way_rows=2858 | no_road=0
+[V139_PBF_NEAREST] 2820/3659 parcels | selected_Way_rows=2878 | no_road=0
+[V139_PBF_NEAREST] 2840/3659 parcels | selected_Way_rows=2898 | no_road=0
+[V139_PBF_NEAREST] 2860/3659 parcels | selected_Way_rows=2918 | no_road=0
+[V139_PBF_NEAREST] 2880/3659 parcels | selected_Way_rows=2938 | no_road=0
+[V139_PBF_NEAREST] 2900/3659 parcels | selected_Way_rows=2958 | no_road=0
+[V139_PBF_NEAREST] 2920/3659 parcels | selected_Way_rows=2979 | no_road=0
+[V139_PBF_NEAREST] 2940/3659 parcels | selected_Way_rows=2999 | no_road=0
+[V139_PBF_NEAREST] 2960/3659 parcels | selected_Way_rows=3019 | no_road=0
+[V139_PBF_NEAREST] 2980/3659 parcels | selected_Way_rows=3039 | no_road=0
+[V139_PBF_NEAREST] 3000/3659 parcels | selected_Way_rows=3059 | no_road=0
+[V139_PBF_NEAREST] 3020/3659 parcels | selected_Way_rows=3079 | no_road=0
+[V139_PBF_NEAREST] 3040/3659 parcels | selected_Way_rows=3099 | no_road=0
+[V139_PBF_NEAREST] 3060/3659 parcels | selected_Way_rows=3119 | no_road=0
+[V139_PBF_NEAREST] 3080/3659 parcels | selected_Way_rows=3140 | no_road=0
+[V139_PBF_NEAREST] 3100/3659 parcels | selected_Way_rows=3160 | no_road=0
+[V139_PBF_NEAREST] 3120/3659 parcels | selected_Way_rows=3180 | no_road=0
+[V139_PBF_NEAREST] 3140/3659 parcels | selected_Way_rows=3200 | no_road=0
+[V139_PBF_NEAREST] 3160/3659 parcels | selected_Way_rows=3220 | no_road=0
+[V139_PBF_NEAREST] 3180/3659 parcels | selected_Way_rows=3240 | no_road=0
+[V139_PBF_NEAREST] 3200/3659 parcels | selected_Way_rows=3261 | no_road=0
+[V139_PBF_NEAREST] 3220/3659 parcels | selected_Way_rows=3281 | no_road=0
+[V139_PBF_NEAREST] 3240/3659 parcels | selected_Way_rows=3302 | no_road=0
+[V139_PBF_NEAREST] 3260/3659 parcels | selected_Way_rows=3322 | no_road=0
+[V139_PBF_NEAREST] 3280/3659 parcels | selected_Way_rows=3342 | no_road=0
+[V139_PBF_NEAREST] 3300/3659 parcels | selected_Way_rows=3362 | no_road=0
+[V139_PBF_NEAREST] 3320/3659 parcels | selected_Way_rows=3382 | no_road=0
+[V139_PBF_NEAREST] 3340/3659 parcels | selected_Way_rows=3402 | no_road=0
+[V139_PBF_NEAREST] 3360/3659 parcels | selected_Way_rows=3422 | no_road=0
+[V139_PBF_NEAREST] 3380/3659 parcels | selected_Way_rows=3442 | no_road=0
+[V139_PBF_NEAREST] 3400/3659 parcels | selected_Way_rows=3462 | no_road=0
+[V139_PBF_NEAREST] 3420/3659 parcels | selected_Way_rows=3482 | no_road=0
+[V139_PBF_NEAREST] 3440/3659 parcels | selected_Way_rows=3502 | no_road=0
+[V139_PBF_NEAREST] 3460/3659 parcels | selected_Way_rows=3522 | no_road=0
+[V139_PBF_NEAREST] 3480/3659 parcels | selected_Way_rows=3542 | no_road=0
+[V139_PBF_NEAREST] 3500/3659 parcels | selected_Way_rows=3562 | no_road=0
+[V139_PBF_NEAREST] 3520/3659 parcels | selected_Way_rows=3582 | no_road=0
+[V139_PBF_NEAREST] 3540/3659 parcels | selected_Way_rows=3604 | no_road=0
+[V139_PBF_NEAREST] 3560/3659 parcels | selected_Way_rows=3624 | no_road=0
+[V139_PBF_NEAREST] 3580/3659 parcels | selected_Way_rows=3644 | no_road=0
+[V139_PBF_NEAREST] 3600/3659 parcels | selected_Way_rows=3664 | no_road=0
+[V139_PBF_NEAREST] 3620/3659 parcels | selected_Way_rows=3684 | no_road=0
+[V139_PBF_NEAREST] 3640/3659 parcels | selected_Way_rows=3705 | no_road=0
+[V139_PBF_NEAREST] 3659/3659 parcels | selected_Way_rows=3724 | no_road=0
+[V139_PBF_HIGHWAY_CSV] status=GENERATED | parcels=3659 | ways=7682 | rows=3724 | zero_distance=512 | cache_hit=False | pbf_age=2.24h | csv=/content/FRO_v133_雙軌最近道路分析_v1.1_幾何最近OSM_Way.csv | sha256=43176c90d73444f09740168243b4de99c1c26f8794c69a6aace3b60f6c8dfbd7
+[V139_PBF_EVIDENCE] source=Geofabrik Taiwan PBF | last_modified=Sat, 12 Dec 2026 00:17:19 GMT | pbf_sha256=dc231ec3fa82b0a4e184b3a3d3f70a17aaef0a4026cd8287f04c995e38d0f56e | feature_cache=/content/巡田最速適_Cell4_Fallback/CELL4_OSM_CACHE/v139_pbf_highway_water_a3ff41585723e0f959be990c.pkl.gz | water_features=8092
+[MOTOR_LIVE_OSM_CSV_PREFLIGHT] checkpoint_gate=START
+[MOTOR_LIVE_OSM_CSV_PREFLIGHT] status=PASS | path=/content/FRO_v133_雙軌最近道路分析_v1.1_幾何最近OSM_Way.csv | rows=3724 | unique_way_ids=1140 | sha256=43176c90d73444f09740168243b4de99c1c26f8794c69a6aace3b60f6c8dfbd7 | parcel_coverage=None/None
+CELL4_RUN_ID=20261212T023739003855Z_0691c81116
+CELL4_SOURCE_SHA256=6fc24f880987972edbd884c79d32c099685cc654b53fb55b4d1ab1574201e09d
+CELL4_SOURCE_KIND=PYTHON_FILE
+CELL4_SOURCE_DETECTION=CURRENT_VERSION_CONTENT_MATCH
+CELL4_INPUT_SHA256=62778fcff4bb3262625caad9ac0f7d99af0870134b10cd1ca94cfc3c255a8835
+CELL4_ROUTE_CONFIG_SHA256=cb56bee853c950de125589aa4eafab1bf64bc4ef22733b612a643d41d759d33f
+
+INPUT_CHECKPOINT_GATE_PATH= /content/result.xlsx
+INPUT_CHECKPOINT_GATE_SHA1= 3432b306ff74f72e320bd3cb64c45a256f391eda
+INPUT_CHECKPOINT_GATE_SIGNATURE= 255684d859f18cab72ef
+Cell 4 執行簽章： 255684d859f18cab72ef
+Cell 4 交通工具分模式續跑進度： /content/巡田最速適_Cell4_Fallback/CELL4_CHECKPOINTS
+[V98_RESUME_RESTORE_STAGE] VALIDATION | after_run_signature=YES | early_selection=CONSUMED | UI_PROMPT=NOT_REPEATED
+[V98_RESUME_RESTORE] NO_VALID_LOCAL_OR_ZIP | reason=user_skip | start=FRESH
+需要重新計算：機車（MOTOR）
+
+################################################################################
+開始執行：機車（MOTOR）
+################################################################################
+[V182_PLANNING_MODE] 分日 | route_solver=FRESH | data_cache=VERIFY_AND_REUSE
+MOTOR Crossing / U-turn 限制：關閉（不納入路線最佳化目標函數）
+======================================================================
+OSMnx 版本： 2.2.0
+NetworkX 版本： 3.7
+======================================================================
+道路網類型：MOTOR 專屬自訂 drive_service+track | cache_profile=fro_motor_drive_service_track_v2_water_crossing
+[CELL4_READ_START] 機車 Cell2 result.xlsx | path=/content/result.xlsx | source_size=740.48 KiB
+[CELL4_STAGE_START] 讀取 Excel：機車 Cell2 result.xlsx
+[CELL4_STAGE_DONE] 讀取 Excel：機車 Cell2 result.xlsx | stage_elapsed=2.52s | run_elapsed=390.7s | status=PASS
+[CELL4_READ_DONE] 機車 Cell2 result.xlsx | rows=3,660 | columns=37 | source_size=740.48 KiB | source_read_rate=0.29 MiB/s | elapsed=2.52s
+原始資料筆數： 3660
+
+======================================================================
+自動取得固定起點
+======================================================================
+有效點數： 3660
+固定起點： 農業部農糧署北區分署
+固定起點經度： 121.30936300
+固定起點緯度： 24.98845400
+固定起點座標：[ 121.30936300, 24.98845400]
+[MOTOR_LIVE_OSM_CSV_PREFLIGHT] status=PASS | path=/content/FRO_v133_雙軌最近道路分析_v1.1_幾何最近OSM_Way.csv | rows=3724 | unique_way_ids=1140 | sha256=43176c90d73444f09740168243b4de99c1c26f8794c69a6aace3b60f6c8dfbd7 | parcel_coverage=3659/3659
+v65.66 RAM 預檢：3,660 點；座標跨度約 32.8 × 19.6 km；距離矩陣輸出約 102.2 MiB，採列分塊計算。
+Haversine 直線距離矩陣完成。
+[RAM] Haversine 完成 | process RSS=1.65 GiB | system available=9.58 GiB
+[RAM] Local XY 完成 | process RSS=1.65 GiB | system available=9.58 GiB
+[RAM] 開始建立 OSM 下載範圍 | process RSS=1.65 GiB | system available=9.58 GiB
+下載範圍幾何：3,660 點；改採投影後凸包 buffer（7000 m + 1 m 安全餘裕），避免逐點 buffer/union。
+下載範圍幾何建立完成。
+[RAM] OSM 下載範圍幾何完成 | process RSS=1.65 GiB | system available=9.58 GiB
+
+======================================================================
+OSM 下載範圍
+======================================================================
+west/south/east/north： (120.91462610787218, 24.82509927941323, 121.37866940781743, 25.1290065564323)
+buffer：7000 m
+下載方式：先用矩形範圍；失敗時改用區域範圍
+[RAM] OSM graph 載入／下載前 | process RSS=1.65 GiB | system available=9.58 GiB
+
+======================================================================
+下載 OpenStreetMap 道路圖（v35：矩形範圍 優先；快取可由 FORCE_REFRESH_OSM_CACHE 控制）
+======================================================================
+[V166_MOTOR_OSM_CACHE_POLICY] {"force_live_overpass": false, "prefer_geofabrik_pbf_on_cache_miss": true, "cache_first": true, "same_global_snapshot": "REUSE_WITHOUT_REGIONAL_FINGERPRINT_QUERY", "changed_global_snapshot": "CHECK_EXACT_REGIONAL_ROAD_FINGERPRINT", "targeted_way_node_check": "DISABLED_BY_DESIGN"}
+[CELL4_STAGE_START] MOTOR OSM 快取新鮮度驗證／載入
+OSM 快取未命中，需下載最新路網。
+[CELL4_STAGE_DONE] MOTOR OSM 快取新鮮度驗證／載入 | stage_elapsed=0.00s | run_elapsed=394.0s | status=PASS
+[MOTOR_OSM_FRESHNESS_PREFLIGHT] OSMnx_HTTP_CACHE=DISABLED_FOR_LIVE_DOWNLOAD
+MOTOR OSM cache miss：優先取得 Geofabrik 台灣每日 PBF 快照；Overpass 保留為備援。
+[CELL4_STAGE_START] Geofabrik PBF MOTOR 優先建圖
+[GEOFABRIK_REMOTE_VERSION] REUSE | age=365.0s | Last-Modified=Sat, 12 Dec 2026 00:17:19 GMT | size=334502717
+[V180_GEOFABRIK_ONLINE_SNAPSHOT] status=ACCEPT | {"age_hours": 2.341, "max_age_hours": 72.0, "published_at_utc": "2026-12-12T00:17:19Z", "targeted_way_node_checks": false}
+Geofabrik 台灣 PBF 快取命中；遠端版本簽章未變。 Last-Modified=Sat, 12 Dec 2026 00:17:19 GMT; size=334,502,717 bytes
+[OSM_SOURCE=GEOFABRIK_PBF] 從本機台灣 PBF 解析範圍：west=120.9146261, south=24.8250993, east=121.3786694, north=25.1290066
+[CELL4_HEARTBEAT] Geofabrik PBF MOTOR 優先建圖 | still_running=True | stage_elapsed=30.0s | run_elapsed=424.0s | 此步驟尚無逐筆回呼；程序仍在執行。
+[CELL4_HEARTBEAT] Geofabrik PBF MOTOR 優先建圖 | still_running=True | stage_elapsed=60.1s | run_elapsed=454.1s | 此步驟尚無逐筆回呼；程序仍在執行。
+[CELL4_HEARTBEAT] Geofabrik PBF MOTOR 優先建圖 | still_running=True | stage_elapsed=90.1s | run_elapsed=484.1s | 此步驟尚無逐筆回呼；程序仍在執行。
+Building the graph of taiwan-latest.osm.pbf took 01:37
+[OSM_SOURCE=GEOFABRIK_PBF] graph 建立完成：nodes=90,261; edges=219,824; freshness_verified=True
+[CELL4_STAGE_DONE] Geofabrik PBF MOTOR 優先建圖 | stage_elapsed=98.29s | run_elapsed=492.3s | status=PASS
+[MOTOR_OSM_FRESHNESS_PREFLIGHT] status=PASS | source=FRESH_GEOFABRIK_PBF_DOWNLOAD | 本次路網為剛取得的即時來源
+[CELL4_STAGE_START] 寫入／壓縮 OSM 快取 /content/巡田最速適_Cell4_Fallback/CELL4_OSM_CACHE/osm_graph_37fce0bf55b9f1d7.pkl.gz
+[CELL4_STAGE_DONE] 寫入／壓縮 OSM 快取 /content/巡田最速適_Cell4_Fallback/CELL4_OSM_CACHE/osm_graph_37fce0bf55b9f1d7.pkl.gz | stage_elapsed=8.45s | run_elapsed=501.0s | status=PASS
+[CELL4_CACHE_WRITE_DONE] /content/巡田最速適_Cell4_Fallback/CELL4_OSM_CACHE/osm_graph_37fce0bf55b9f1d7.pkl.gz | size=19.69 MiB
+Geofabrik PBF 來源證據已保存：/content/巡田最速適_Cell4_Fallback/CELL4_OSM_CACHE/osm_graph_37fce0bf55b9f1d7.pkl.gz.source.json | last_modified=Sat, 12 Dec 2026 00:17:19 GMT | freshness_verified=True
+OSM 路網已寫入快取：/content/巡田最速適_Cell4_Fallback/CELL4_OSM_CACHE/osm_graph_37fce0bf55b9f1d7.pkl.gz
+[CELL4_PROGRESS] MOTOR 原始 OSM highway 類型掃描 | 1/219,824 edges (0.0%) | speed=16,899.60 edges/s | elapsed=0.0s | ETA=13.0s
+[CELL4_PROGRESS] MOTOR 原始 OSM highway 類型掃描 | 54,956/219,824 edges (25.0%) | speed=153,462.12 edges/s | elapsed=0.4s | ETA=1.1s
+[CELL4_PROGRESS] MOTOR 原始 OSM highway 類型掃描 | 109,912/219,824 edges (50.0%) | speed=158,591.19 edges/s | elapsed=0.7s | ETA=0.7s
+[CELL4_PROGRESS] MOTOR 原始 OSM highway 類型掃描 | 164,868/219,824 edges (75.0%) | speed=158,488.94 edges/s | elapsed=1.0s | ETA=0.3s
+[CELL4_PROGRESS] MOTOR 原始 OSM highway 類型掃描 | 219,824/219,824 edges (100.0%) | speed=147,576.10 edges/s | elapsed=1.5s | ETA=0.0s
+[CELL4_PROGRESS] MOTOR 原始 OSM highway 類型掃描 | 219,824/219,824 edges (100.0%) | speed=147,493.83 edges/s | elapsed=1.5s | ETA=0.0s | highway counts ready
+V65.82 MOTOR 原始自訂路網：節點=90,261 | directed edges=219,824 | track=3,888 | service=111,923 | residential=47,180 | living_street=1,449
+本次不下載 OSM，直接使用已取得的路網快取／圖形。
+[CELL4_OSM_PROVENANCE] {"evidence_status": "PBF_REMOTE_SIGNATURE_RECORDED", "fingerprint_sha256": null, "fingerprint_status": null, "freshness_verified_for_this_run": true, "graph_edges": 219824, "graph_nodes": 90261, "mode": "MOTOR", "network_type": "fro_motor_drive_service_track_v2_water_crossing", "pbf_remote_version_signature": "6797c438d13bd73eeb4960cde2022c439fc55ffc531bc1189885346479fed632", "runtime_freshness_status": "FRESH_GEOFABRIK_PBF_DOWNLOAD", "source_type": "geofabrik_taiwan_pbf", "source_type_inferred": false}
+[MOTOR_ANCHOR_WATER_SOURCE] source=Geofabrik Taiwan PBF same snapshot | last_modified=Sat, 12 Dec 2026 00:17:19 GMT | freshness_verified=True | features=8,092 | tagged_waterway_rows=4,762 | usage=PARCEL_ANCHOR_CONNECTOR_CHECK_ONLY | route_edge_blocking=DISABLED
+
+======================================================================
+建立機車道路權重
+======================================================================
+[MOTOR_WATER_CROSSING_POLICY] disabled | 不檢查道路與線狀／面狀水路交叉；不因水路交叉移除任何 MOTOR edge。
+[V140_MOTOR_WATER_CROSSING_AUDIT] {"allowed_samples": [], "areal_water_part_count": 0, "blocked_samples": [], "edges_allowed_with_explicit_structure": 0, "edges_blocked_unverifiable_geometry": 0, "edges_blocked_without_structure": 0, "edges_crossing_water": 0, "enabled": false, "graph_edges_checked": 0, "node_crossing_edges_blocked": 0, "node_crossing_junctions_detected": 0, "node_crossing_pairs_detected": 0, "node_crossing_unpaired_segments_preserved": 0, "policy": "ALLOW_ALL_OSM_MOTOR_EDGES_REGARDLESS_OF_WATERWAY_INTERSECTION", "scan_status": "SKIPPED_BY_USER_POLICY_NO_WATERWAY_AVOIDANCE", "structure_rule": "bridge=yes|viaduct|aqueduct|movable|swing|bascule|lift|drawbridge OR tunnel=yes|culvert OR culvert=yes; layer-only, ford-only and covered-only are NOT accepted; endpoint nodes block only matched opposite-side road continuations", "waterway_line_count": 0, "waterway_types": {}}
+[CELL4_PROGRESS] 機車 道路通行權限／權重掃描 | 1/219,824 edges (0.0%) | speed=21,324.23 edges/s | elapsed=0.0s | ETA=10.3s
+[CELL4_PROGRESS] 機車 道路通行權限／權重掃描 | 54,956/219,824 edges (25.0%) | speed=31,430.76 edges/s | elapsed=1.7s | ETA=5.2s
+[CELL4_PROGRESS] 機車 道路通行權限／權重掃描 | 109,912/219,824 edges (50.0%) | speed=31,727.80 edges/s | elapsed=3.5s | ETA=3.5s
+[CELL4_PROGRESS] 機車 道路通行權限／權重掃描 | 164,868/219,824 edges (75.0%) | speed=32,556.43 edges/s | elapsed=5.1s | ETA=1.7s
+[CELL4_PROGRESS] 機車 道路通行權限／權重掃描 | 219,824/219,824 edges (100.0%) | speed=30,610.72 edges/s | elapsed=7.2s | ETA=0.0s
+排除道路： 10558
+[MOTOR_WATER_CROSSING_REMOVAL] disabled | blocked_edges=0 | 規則=不因道路與水路交叉而移除道路
+保留加權 edges： 209266
+V65.82 MOTOR 道路類型稽核（有向 edge；input／blocked／retained）：
+  highway=track: input=3,888 | blocked_by_MOTOR_rules=62 | retained=3,826
+  highway=service: input=111,923 | blocked_by_MOTOR_rules=8,212 | retained=103,711
+  highway=residential: input=47,180 | blocked_by_MOTOR_rules=622 | retained=46,558
+  highway=living_street: input=1,449 | blocked_by_MOTOR_rules=494 | retained=955
+V65.85.7.20 MOTOR 道路倍率成本（沿用 v65.85.7.12 設定）：啟用 | 臺31-39系列高鐵橋下道路=×0.95 | 臺61-89系列（路線編號／名稱／地方路名）平面側車道=×0.95 | Service=×1.00 | Living Street=×1.00 | Track=×2.00 | Unpaved=×2.00 | Destination=×1.15
+MOTOR 台66側車道離開成本：已移除 | 額外固定成本=0m
+目前節點數： 90261
+目前道路段數： 209266
+移除沒有道路連接的節點： 3772
+最大連通區塊節點數： 84500 nodes
+[CELL4_PROGRESS] 機車 道路通行權限／權重掃描 | 219,824/219,824 edges (100.0%) | speed=27,311.82 edges/s | elapsed=8.0s | ETA=0.0s | edge scan and weights complete
+
+======================================================================
+將地籍點接到「最近道路段的實際位置」，避免只接道路端點造成超過 100 公尺的偏移
+======================================================================
+[MOTOR_LIVE_OSM_CSV_PREFLIGHT] status=PASS | path=/content/FRO_v133_雙軌最近道路分析_v1.1_幾何最近OSM_Way.csv | rows=3724 | unique_way_ids=1140 | sha256=43176c90d73444f09740168243b4de99c1c26f8794c69a6aace3b60f6c8dfbd7 | parcel_coverage=3659/3659
+[MOTOR_ANCHOR_WATERWAY_PASSABLE] {"areal_canal_max_width_m": 4.0, "areal_water_parts_still_barrier": 3338, "barrier_linear_type_counts": {"canal": 185, "river": 216, "stream": 928}, "linear_water_parts_passable_skipped": 3226, "linear_water_parts_still_barrier": 1329, "linear_water_parts_total": 4555, "narrow_areal_canal_parts_skipped": 1, "passable_linear_types": ["ditch", "drain"], "usage": "PARCEL_ANCHOR_CONNECTOR_CHECK_ONLY"}
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] begin | parcels=3,660 | max_parcel_to_road_m=250
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=100/3,660 | anchored=99 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=200/3,660 | anchored=199 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=300/3,660 | anchored=299 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=400/3,660 | anchored=399 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=500/3,660 | anchored=499 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=600/3,660 | anchored=599 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=700/3,660 | anchored=699 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=800/3,660 | anchored=799 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=900/3,660 | anchored=899 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=1,000/3,660 | anchored=999 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=1,100/3,660 | anchored=1,099 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=1,200/3,660 | anchored=1,199 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=1,300/3,660 | anchored=1,299 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=1,400/3,660 | anchored=1,399 | blocked_or_unmatched=0
+[MOTOR_ANCHOR_DEBUG] {"avoid_waterway_crossings": true, "candidate_roads": [{"access_point_lonlat": null, "block_feature": {"name": "石門大渠霄裡分渠", "osm_id": "12597577", "waterway": "river"}, "blocked": true, "boundary_candidate_count": 49, "boundary_safe_count": 0, "boundary_tested_count": 49, "connector_length_m": 85.32, "distance_to_polygon_m": 85.32, "edge_index": 82345, "highway": "unclassified", "intersects_polygon": false, "name": "新興路1038巷", "reason": "PARCEL_BOUNDARY_TO_ROAD_CROSSES_LINEAR_WATERWAY", "road_point_lonlat": [121.27436, 24.9440309], "way_ids": ["444636939"]}, {"access_point_lonlat": [121.2729612, 24.9435149], "block_feature": {"name": "", "osm_id": "", "waterway": ""}, "blocked": false, "boundary_candidate_count": 1, "boundary_safe_count": 1, "boundary_tested_count": 1, "connector_length_m": 144.19, "distance_to_polygon_m": 144.19, "edge_index": 76588, "highway": "service", "intersects_polygon": false, "name": "永豐南路31巷", "reason": "PARCEL_BOUNDARY_ACCESS_WATER_SAFE", "road_point_lonlat": [121.271569, 24.9438037], "way_ids": ["376088817"]}, {"access_point_lonlat": null, "block_feature": {"name": "石門大渠霄裡分渠", "osm_id": "12597577", "waterway": "river"}, "blocked": true, "boundary_candidate_count": 49, "boundary_safe_count": 0, "boundary_tested_count": 49, "connector_length_m": 151.63, "distance_to_polygon_m": 151.63, "edge_index": 82346, "highway": "unclassified", "intersects_polygon": false, "name": "", "reason": "PARCEL_BOUNDARY_TO_ROAD_CROSSES_LINEAR_WATERWAY", "road_point_lonlat": [121.2749415, 24.943346], "way_ids": ["444636951"]}, {"access_point_lonlat": null, "block_feature": {"name": "石門大渠霄裡分渠", "osm_id": "12597577", "waterway": "river"}, "blocked": true, "boundary_candidate_count": 42, "boundary_safe_count": 0, "boundary_tested_count": 42, "connector_length_m": 199.41, "distance_to_polygon_m": 199.41, "edge_index": 82331, "highway": "residential", "intersects_polygon": false, "name": "", "reason": "PARCEL_BOUNDARY_TO_ROAD_CROSSES_LINEAR_WATERWAY", "road_point_lonlat": [121.2753702, 24.9431541], "way_ids": ["444636934"]}, {"access_point_lonlat": null, "block_feature": {"name": "石門大渠霄裡分渠", "osm_id": "12597577", "waterway": "river"}, "blocked": true, "boundary_candidate_count": 29, "boundary_safe_count": 0, "boundary_tested_count": 29, "connector_length_m": 214.16, "distance_to_polygon_m": 214.16, "edge_index": 82343, "highway": "unclassified", "intersects_polygon": false, "name": "新興路1038巷", "reason": "PARCEL_BOUNDARY_TO_ROAD_CROSSES_LINEAR_WATERWAY", "road_point_lonlat": [121.2749068, 24.9422952], "way_ids": ["444636939"]}, {"access_point_lonlat": [121.2729612, 24.9435149], "block_feature": {"name": "", "osm_id": "", "waterway": ""}, "blocked": false, "boundary_candidate_count": 1, "boundary_safe_count": 1, "boundary_tested_count": 1, "connector_length_m": 247.1, "distance_to_polygon_m": 247.1, "edge_index": 82373, "highway": "track", "intersects_polygon": false, "name": "大火房街80巷", "reason": "PARCEL_BOUNDARY_ACCESS_WATER_SAFE", "road_point_lonlat": [121.2705586, 24.9439374], "way_ids": ["524277472"]}], "chosen": {"distance_m": 144.18671041094225, "highway": "service", "lat": 24.9438037, "lon": 121.27156900000001, "name": "永豐南路31巷", "passable_water_crossings": [], "source_to_anchor_m": 170.57275822818548, "way_id": "376088817", "way_ids": ["376088817"]}, "first_block_feature": {"name": "石門大渠霄裡分渠", "osm_id": "12597577", "waterway": "river"}, "first_block_reason": "PARCEL_BOUNDARY_TO_ROAD_CROSSES_LINEAR_WATERWAY", "name": "桃園市八德區竹園段01680000", "parcel": {"area_m2": 2806.5, "bbox_h_m": 105.9, "bbox_ne_lonlat": [121.2735337, 24.9443847], "bbox_sw_lonlat": [121.272961, 24.94343], "bbox_w_m": 57.6, "cell2_source_lonlat": [121.273249, 24.943963], "centroid_lonlat": [121.2732273, 24.9438722]}, "passable_linear_types": ["ditch", "drain"], "point_index": 1459, "raw_water_rows_in_bbox_pad_150m": {"count": 1, "rows": [{"geom_type": "LineString", "id": "12597577", "name": "石門大渠霄裡分渠", "natural": "", "water": "", "waterway": "river"}]}, "roads_intersecting_polygon": 0, "selection_rule": "NEAREST_ROADS_WITHIN_MAX_DISTANCE", "source_label": "(see source label in the anchor CSV)", "water_blocked_candidates_in_selection": 4, "water_loaded_counts": {"areal_barriers": 3338, "barrier_lines": 1329, "passable_lines": 3226}, "water_within_150m": [{"dist_m": 8.0, "intersects_polygon": false, "kind": "BARRIER_LINE", "name": "石門大渠霄裡分渠", "osm_id": "12597577", "waterway": "river"}]}
+[MOTOR_ANCHOR_DEBUG] {"avoid_waterway_crossings": true, "candidate_roads": [{"access_point_lonlat": [121.2723631, 24.9436097], "block_feature": {"name": "", "osm_id": "", "waterway": ""}, "blocked": false, "boundary_candidate_count": 1, "boundary_safe_count": 1, "boundary_tested_count": 1, "connector_length_m": 82.97, "distance_to_polygon_m": 82.97, "edge_index": 76588, "highway": "service", "intersects_polygon": false, "name": "永豐南路31巷", "reason": "PARCEL_BOUNDARY_ACCESS_WATER_SAFE", "road_point_lonlat": [121.2715627, 24.943779], "way_ids": ["376088817"]}, {"access_point_lonlat": null, "block_feature": {"name": "石門大渠霄裡分渠", "osm_id": "12597577", "waterway": "river"}, "blocked": true, "boundary_candidate_count": 49, "boundary_safe_count": 0, "boundary_tested_count": 49, "connector_length_m": 130.32, "distance_to_polygon_m": 130.32, "edge_index": 82345, "highway": "unclassified", "intersects_polygon": false, "name": "新興路1038巷", "reason": "PARCEL_BOUNDARY_TO_ROAD_CROSSES_LINEAR_WATERWAY", "road_point_lonlat": [121.2743346, 24.9442339], "way_ids": ["444636939"]}, {"access_point_lonlat": [121.2723631, 24.9436097], "block_feature": {"name": "", "osm_id": "", "waterway": ""}, "blocked": false, "boundary_candidate_count": 1, "boundary_safe_count": 1, "boundary_tested_count": 1, "connector_length_m": 185.8, "distance_to_polygon_m": 185.8, "edge_index": 82373, "highway": "track", "intersects_polygon": false, "name": "大火房街80巷", "reason": "PARCEL_BOUNDARY_ACCESS_WATER_SAFE", "road_point_lonlat": [121.2705565, 24.9439274], "way_ids": ["524277472"]}, {"access_point_lonlat": null, "block_feature": {"name": "石門大渠霄裡分渠", "osm_id": "12597577", "waterway": "river"}, "blocked": true, "boundary_candidate_count": 32, "boundary_safe_count": 0, "boundary_tested_count": 32, "connector_length_m": 204.71, "distance_to_polygon_m": 204.71, "edge_index": 82346, "highway": "unclassified", "intersects_polygon": false, "name": "", "reason": "PARCEL_BOUNDARY_TO_ROAD_CROSSES_LINEAR_WATERWAY", "road_point_lonlat": [121.2749415, 24.943346], "way_ids": ["444636951"]}, {"access_point_lonlat": null, "block_feature": {"name": "石門大渠霄裡分渠", "osm_id": "12597577", "waterway": "river"}, "blocked": true, "boundary_candidate_count": 4, "boundary_safe_count": 0, "boundary_tested_count": 4, "connector_length_m": 243.67, "distance_to_polygon_m": 243.67, "edge_index": 82343, "highway": "unclassified", "intersects_polygon": false, "name": "新興路1038巷", "reason": "PARCEL_BOUNDARY_TO_ROAD_CROSSES_LINEAR_WATERWAY", "road_point_lonlat": [121.2749068, 24.9422952], "way_ids": ["444636939"]}], "chosen": {"distance_m": 82.9711489681051, "highway": "service", "lat": 24.943779003243655, "lon": 121.27156271639865, "name": "永豐南路31巷", "passable_water_crossings": [], "source_to_anchor_m": 116.04151777528986, "way_id": "376088817", "way_ids": ["376088817"]}, "first_block_feature": {}, "first_block_reason": "", "name": "桃園市八德區竹園段01710000", "parcel": {"area_m2": 3813.9, "bbox_h_m": 79.1, "bbox_ne_lonlat": [121.2730527, 24.9442141], "bbox_sw_lonlat": [121.2723628, 24.943501], "bbox_w_m": 69.5, "cell2_source_lonlat": [121.272709, 24.943852], "centroid_lonlat": [121.2727077, 24.9438544]}, "passable_linear_types": ["ditch", "drain"], "point_index": 1461, "raw_water_rows_in_bbox_pad_150m": {"count": 2, "rows": [{"geom_type": "LineString", "id": "376088819", "name": "", "natural": "", "water": "", "waterway": "ditch"}, {"geom_type": "LineString", "id": "12597577", "name": "石門大渠霄裡分渠", "natural": "", "water": "", "waterway": "river"}]}, "roads_intersecting_polygon": 0, "selection_rule": "NEAREST_ROADS_WITHIN_MAX_DISTANCE", "source_label": "(see source label in the anchor CSV)", "water_blocked_candidates_in_selection": 0, "water_loaded_counts": {"areal_barriers": 3338, "barrier_lines": 1329, "passable_lines": 3226}, "water_within_150m": [{"dist_m": 60.1, "intersects_polygon": false, "kind": "BARRIER_LINE", "name": "石門大渠霄裡分渠", "osm_id": "12597577", "waterway": "river"}]}
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=1,500/3,660 | anchored=1,499 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=1,600/3,660 | anchored=1,599 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=1,700/3,660 | anchored=1,699 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=1,800/3,660 | anchored=1,799 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=1,900/3,660 | anchored=1,899 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=2,000/3,660 | anchored=1,999 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=2,100/3,660 | anchored=2,099 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=2,200/3,660 | anchored=2,199 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=2,300/3,660 | anchored=2,299 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=2,400/3,660 | anchored=2,399 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=2,500/3,660 | anchored=2,499 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=2,600/3,660 | anchored=2,599 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=2,700/3,660 | anchored=2,699 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=2,800/3,660 | anchored=2,799 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=2,900/3,660 | anchored=2,899 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=3,000/3,660 | anchored=2,999 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=3,100/3,660 | anchored=3,099 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=3,200/3,660 | anchored=3,199 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=3,300/3,660 | anchored=3,299 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=3,400/3,660 | anchored=3,399 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=3,500/3,660 | anchored=3,499 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=3,600/3,660 | anchored=3,599 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_PROGRESS] processed=3,659/3,660 | anchored=3,658 | blocked_or_unmatched=0
+[MOTOR_ROUTE_ACCESS_ANCHOR_V134] Cell3=/content/CELL3_HANDOFF.pkl | parcels_anchored=3659 | live_nearest_way_matched=3600 | water_blocked_anchor_candidates=448 | current_motor_graph_fallback=59 | no_motor_road_fallback=0 | polygon_missing=0 | fixed_start_unchanged=1 | non_parcel_unchanged=0 | live_geometry_csv=LOADED
+[MOTOR_ANCHOR_WATER_BLOCK_BREAKDOWN] {"by_blocking_waterway_type": {"(areal_or_unknown)": 21, "canal": 35, "river": 18, "stream": 15}, "by_reason": {"PARCEL_BOUNDARY_TO_ROAD_CROSSES_AREAL_WATER": 21, "PARCEL_BOUNDARY_TO_ROAD_CROSSES_LINEAR_WATERWAY": 68}, "parcels_with_water_blocked_candidates": 89, "passable_linear_types": ["ditch", "drain"], "water_blocked_candidate_roads": 448}
+[MOTOR_ANCHOR_PASSABLE_WATER_CROSSINGS] {"by_waterway_type": {"ditch": 15, "drain": 3}, "list_truncated": false, "listed": 18, "parcels": [{"connector_length_m": 28.39, "name": "新竹縣新豐鄉福興段後湖子小段09230000", "osm_id": "1274003970", "point_index": 110, "water_name": "", "waterway": "ditch"}, {"connector_length_m": 5.15, "name": "新竹縣新豐鄉青埔子段15230001", "osm_id": "1591757745", "point_index": 181, "water_name": "光復圳第八支線", "waterway": "ditch"}, {"connector_length_m": 4.47, "name": "新竹縣新豐鄉青埔子段15230002", "osm_id": "1591757745", "point_index": 182, "water_name": "光復圳第八支線", "waterway": "ditch"}, {"connector_length_m": 4.32, "name": "新竹縣湖口鄉和興段25210002", "osm_id": "1001371531", "point_index": 233, "water_name": "光復圳第八支線", "waterway": "ditch"}, {"connector_length_m": 4.51, "name": "新竹縣湖口鄉和興段25250000", "osm_id": "1001371531", "point_index": 234, "water_name": "光復圳第八支線", "waterway": "ditch"}, {"connector_length_m": 3.83, "name": "新竹縣湖口鄉和興段25290000", "osm_id": "1001371533", "point_index": 235, "water_name": "光復圳第八支線", "waterway": "ditch"}, {"connector_length_m": 5.51, "name": "新竹縣湖口鄉和興段25590000", "osm_id": "1001371533", "point_index": 242, "water_name": "光復圳第八支線", "waterway": "ditch"}, {"connector_length_m": 6.67, "name": "新竹縣湖口鄉和興段25600000", "osm_id": "1001371533", "point_index": 243, "water_name": "光復圳第八支線", "waterway": "ditch"}, {"connector_length_m": 6.09, "name": "新竹縣湖口鄉和興段25610000", "osm_id": "1001371533", "point_index": 244, "water_name": "光復圳第八支線", "waterway": "ditch"}, {"connector_length_m": 67.63, "name": "桃園市大溪區廣福段02520000", "osm_id": "1004258190", "point_index": 278, "water_name": "", "waterway": "drain"}, {"connector_length_m": 71.94, "name": "桃園市新屋區大坡段大坡小段02190000", "osm_id": "1099841649", "point_index": 381, "water_name": "蚵-2號池取水路", "waterway": "ditch"}, {"connector_length_m": 32.85, "name": "桃園市新屋區大坡段大坡小段02200000", "osm_id": "1099841649", "point_index": 382, "water_name": "蚵-2號池取水路", "waterway": "ditch"}, {"connector_length_m": 28.57, "name": "桃園市新屋區大坡段三角堀小段06600000", "osm_id": "1099841693", "point_index": 485, "water_name": "", "waterway": "drain"}, {"connector_length_m": 44.55, "name": "桃園市新屋區槺榔段上槺榔小段07170000", "osm_id": "1099841665", "point_index": 1857, "water_name": "蚵4河水導水路", "waterway": "ditch"}, {"connector_length_m": 5.93, "name": "桃園市觀音區忠愛段24090000", "osm_id": "369612092", "point_index": 2548, "water_name": "", "waterway": "ditch"}, {"connector_length_m": 27.37, "name": "桃園市新屋區石牌嶺段13910000", "osm_id": "1096221821", "point_index": 2893, "water_name": "", "waterway": "drain"}, {"connector_length_m": 44.23, "name": "桃園市新屋區下田心子段下田心子小段05820000", "osm_id": "1097494576", "point_index": 2921, "water_name": "", "waterway": "ditch"}, {"connector_length_m": 81.29, "name": "桃園市新屋區下田心子段下田心子小段05820001", "osm_id": "1097494576", "point_index": 2922, "water_name": "", "waterway": "ditch"}], "parcels_anchored": 3659, "parcels_connector_crosses_passable_waterway": 18, "passable_linear_types": ["ditch", "drain"], "purpose": "OBSERVE_PASSABLE_WATERWAY_RELAXATION_NO_EFFECT_ON_SELECTION"}
+[MOTOR_ANCHOR_DEBUG_DONE] 診斷地號已輸出；依 CELL4_ANCHOR_DEBUG_STOP_AFTER_ANCHOR=True 在此中止，不進入路線規劃、不寫 handoff。要正常執行請設為 False 或清空 CELL4_ANCHOR_DEBUG_PARCELS。
+[CELL4_TERMINATION]=NORMAL_ABORT | 未進入路線最佳化；未寫入新的 Cell5 handoff。
+
+[CELL4_EXECUTION_ERROR]
+前置檢查未通過：v211 錨點診斷模式：診斷已輸出，依設定在地籍吸附階段後中止（非錯誤）。
+
+[CELL4_EXECUTION_STATUS]=FAILED_PRECHECK
+[CELL4_RUN_FINISHED_TW]=2026-12-12T10:40:47+08:00
+[CELL4_TOTAL_ELAPSED] seconds=576.93 | hhmmss=00:09:36 | includes_main_execution_before_finalize=YES
+[CELL4_STAGE_TIME_SUMMARY] recorded_stages=5 | showing_slowest=15
+[CELL4_STAGE_TIME] status=PASS | elapsed=98.29s | stage=Geofabrik PBF MOTOR 優先建圖
+[CELL4_STAGE_TIME] status=PASS | elapsed=8.45s | stage=寫入／壓縮 OSM 快取 /content/巡田最速適_Cell4_Fallback/CELL4_OSM_CACHE/osm_graph_37fce0bf55b9f1d7.pkl.gz
+[CELL4_STAGE_TIME] status=PASS | elapsed=2.52s | stage=讀取 Excel：機車 Cell2 result.xlsx
+[CELL4_STAGE_TIME] status=PASS | elapsed=0.05s | stage=讀取 Excel：路線設定檔 RouteConfig
+[CELL4_STAGE_TIME] status=PASS | elapsed=0.00s | stage=MOTOR OSM 快取新鮮度驗證／載入
+[GITHUB_UPLOAD_TARGET]=https://github.com/CHLINX/fro/blob/fro-upload/2026-12-12/Cell4_v65.85.7.211_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
