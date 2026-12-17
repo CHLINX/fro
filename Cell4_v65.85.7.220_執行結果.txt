@@ -115,3 +115,10 @@ BOTH 模式執行方式：逐模式（RAM 安全模式；平行門檻=18 GB）
 [CELL4_STAGE_TIME] status=PASS | elapsed=0.03s | stage=讀取 Excel：路線設定檔 RouteConfig
 [V218_STAGE_TIMING_ATTRIBUTION] {"recorded_stage_calls": 1, "recorded_total_sec": 0.025, "total_elapsed_sec": 38.995, "unattributed_sec": 38.97, "top_labels": [{"label": "讀取 Excel：路線設定檔 RouteConfig", "calls": 1, "elapsed_sec": 0.025}]}
 [GITHUB_UPLOAD_TARGET]=https://github.com/CHLINX/fro/blob/fro-upload/2026-12-17/Cell4_v65.85.7.220_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
+[GITHUB_UPLOAD_STATUS]=SUCCESS
+[GITHUB_READBACK_STATUS]=PASS
+[GITHUB_BLOB_SHA]=30616f6b36bed15c95ae661d12366f02a7300f81
+[GITHUB_READBACK_SHA256]=e6433031e36b6c12f63124ec8c14adcded92c1bef1d5bd0aba86d0d518950c20
+[GITHUB_BRANCH]=fro-upload/2026-12-17
+[GITHUB_FILE_URL]=https://github.com/CHLINX/fro/blob/fro-upload/2026-12-17/Cell4_v65.85.7.220_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
+[執行備忘錄] GitHub 執行結果：https://github.com/CHLINX/fro/blob/fro-upload/2026-12-17/Cell4_v65.85.7.220_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
