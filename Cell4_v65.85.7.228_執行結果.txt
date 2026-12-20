@@ -1,0 +1,290 @@
+==============================================================================
+CELL4_VERSION=v65.85.7.228
+CELL4_LOG_PATH=/content/Cell4_v65.85.7.228_執行結果.txt
+[CELL4_OUTPUT_VIEW]=ROLLING_LAST_60_LINES | full_log=ENABLED
+[CELL4_OUTPUT_RENDERER]=LAUNCHER_ONLY | nested_display=DISABLED
+[V98_BACKUP_POLICY]=GITHUB_ROLLING_LATEST | interval=15min | readback=BYTE_FOR_BYTE | browser_download=DISABLED
+CELL4_RUN_STARTED_TW=2026-12-20T11:20:09+08:00
+==============================================================================
+[GITHUB_TOKEN_PREFLIGHT]=AVAILABLE
+INPUT_FRESHNESS_STATUS=PASS_SELECTED_LATEST_MODIFIED
+INPUT_SELECTED_PATH=/content/result.xlsx
+INPUT_SELECTED_SHA256=62778fcff4bb3262625caad9ac0f7d99af0870134b10cd1ca94cfc3c255a8835
+INPUT_SELECTED_SIZE_BYTES=758254
+INPUT_SELECTED_MTIME_NS=1797736718783708660
+INPUT_CANDIDATE_AUDIT=[{"mtime_ns": 1797736718783708660, "path": "/content/result.xlsx", "sha256": "62778fcff4bb3262625caad9ac0f7d99af0870134b10cd1ca94cfc3c255a8835", "size_bytes": 758254}]
+ROUTE_CONFIG_SELECTION=NEW_UPLOAD | PATH=/content/input_route_config.xlsx
+已使用本次上傳的路線設定檔：/content/input_route_config.xlsx
+[V98_RESUME_RESTORE_STAGE] EARLY_SELECTION | after_route_config_import_or_reuse=YES | validation=DEFERRED_UNTIL_RUN_SIGNATURE
+[V98_RESUME_RESTORE_STAGE] EARLY_SELECTION_CAPTURED | action=cancel | next=LOAD_ROUTE_CONFIG_AND_BUILD_SIGNATURE
+Cell 4 v65.85.7.228｜Cell 2 輸入：/content/result.xlsx
+CELL4_PROGRESS_REPORTING=ENABLED | interval=20s | heartbeat=30s | upload_card=INLINE_CELL_OUTPUT
+======================================================================
+Cell 4 儲存模式：固定 /content（CONTENT_ONLY）
+Cell 4 OSM 快取： /content/巡田最速適_Cell4_Fallback/CELL4_OSM_CACHE
+Google Drive：完全不偵測、不掛載、不讀寫。
+跨 Runtime 保存方式：下載 Cell4 續跑備份 ZIP；下次執行時可上傳還原。
+注意：若未下載備份，/content 被 Runtime 清除後無法復原。
+======================================================================
+[CELL4_READ_START] 路線設定檔 RouteConfig | path=/content/input_route_config.xlsx | source_size=12.29 KiB
+[CELL4_STAGE_START] 讀取 Excel：路線設定檔 RouteConfig
+[CELL4_STAGE_DONE] 讀取 Excel：路線設定檔 RouteConfig | stage_elapsed=0.03s | run_elapsed=14.6s | status=PASS
+[CELL4_READ_DONE] 路線設定檔 RouteConfig | rows=55 | columns=4 | source_size=12.29 KiB | source_read_rate=0.36 MiB/s | elapsed=0.03s
+路線設定檔關鍵值檢查：
+  規劃模式 = '分日+一次全部'
+  交通工具 = '只算汽車'
+  每點停留時間 = 3
+  每日可勘查時間 = 5
+  機車平均速度 = 30
+  汽車平面道路平均速度 = 40
+  汽車高速公路平均速度 = 100
+  汽車快速公路平均速度 = 70
+  臺31～臺39高鐵橋下道路成本倍率 = ×0.95
+  臺61～臺89快速公路平面側車道成本倍率 = ×0.95
+  Motorcycle designated 道路成本倍率 = ×0.85
+  Motor_vehicle designated 道路成本倍率 = ×0.90
+  Service 道路成本倍率 = ×1.00
+  Living Street 道路成本倍率 = ×1.00
+  Track 產業道路成本倍率 = ×2.00
+  未鋪面路面成本倍率 = ×2.00
+  Destination 限制道路成本倍率 = ×1.15
+  汽車 Service 一般道路成本倍率 = ×1.30
+  汽車 Service Alley 成本倍率 = ×3.50
+  汽車 Service Driveway 成本倍率 = ×3.00
+  汽車 Service Parking Aisle 成本倍率 = ×4.00
+  汽車 Living Street 成本倍率 = ×1.20
+  汽車 Track 產業道路成本倍率 = ×6.00
+  汽車 Track grade4／grade5 附加倍率 = ×1.30
+  汽車 Track／Service narrow=yes 附加倍率 = ×1.25
+  汽車未鋪面道路成本倍率 = ×3.00
+  汽車未鋪面窄幅道路附加倍率 = ×1.50
+  汽車 Destination 道路成本倍率 = ×1.20
+  汽車 Conditional 限制道路成本倍率 = ×5.00
+  汽車窄幅 Service／Track 成本倍率 = ×4.00
+  汽車人工指定避免道路成本倍率 = ×20.00
+  汽車窄幅道路判定寬度 = 3.50 m
+======================================================================
+載入路線規劃設定檔
+設定檔： /content/input_route_config.xlsx
+交通工具設定：只算汽車
+每點停留時間：3 分鐘
+每日可勘查時間：5 小時
+機車平均速度：30 km/h
+機車路網資格：普通重型機車｜高速／快速公路主線與匝道：禁止
+機車道路成本倍率：臺31～39橋下×0.95 | 臺61～89平面側車道×0.95 | Motorcycle designated×0.85 | Motor_vehicle designated×0.90 | Service×1.00 | Living Street×1.00 | Track×2.00 | Unpaved×2.00 | Destination×1.15
+汽車平面道路平均速度：40 km/h
+汽車高速公路平均速度：100 km/h
+汽車快速公路平均速度：70 km/h
+汽車道路成本倍率：Service×1.30 | Alley×3.50 | Driveway×3.00 | Parking Aisle×4.00 | Living Street×1.20 | Track×6.00 | Unpaved×3.00 | Destination×1.20 | Conditional×5.00 | 窄幅加權×4.00 | 人工避免×20.00
+汽車人工路段設定檔：找不到 /content/input_car_forbidden_segments.xlsx → 略過
+
+======================================================================
+Cell 4 續跑進度
+======================================================================
+進度檔案位置： /content/巡田最速適_Cell4_Fallback/CELL4_CHECKPOINTS
+儲存位置：/content（v161 固定 CONTENT_ONLY；不使用 Google Drive）
+
+======================================================================
+Cell 4 RAM 安全檢查
+======================================================================
+RAM 總量：12.67 GB
+RAM 可用：10.70 GB
+BOTH 模式執行方式：逐模式（RAM 安全模式；平行門檻=18 GB）
+[V182_PLANNING_MODE_CONFIG] 分日+一次全部 | route_solver=FRESH | data_cache=VERIFY_AND_REUSE
+CELL4_RUN_ID=20261220T032024275025Z_0f20906691
+CELL4_SOURCE_SHA256=eea2a282c478f883686a25d83b8f1e5c5937920dbc2c4573f94fc7d7ab059dad
+CELL4_SOURCE_KIND=PYTHON_FILE
+CELL4_SOURCE_DETECTION=CURRENT_VERSION_CONTENT_MATCH
+CELL4_INPUT_SHA256=62778fcff4bb3262625caad9ac0f7d99af0870134b10cd1ca94cfc3c255a8835
+CELL4_ROUTE_CONFIG_SHA256=51b5e29d05d7126fe4cd467f6dd1639217d562e62bcfd00722fbbf65e119e0af
+
+INPUT_CHECKPOINT_GATE_PATH= /content/result.xlsx
+INPUT_CHECKPOINT_GATE_SHA1= 3432b306ff74f72e320bd3cb64c45a256f391eda
+INPUT_CHECKPOINT_GATE_SIGNATURE= 40ecf1732ab09a6580dc
+Cell 4 執行簽章： 40ecf1732ab09a6580dc
+Cell 4 交通工具分模式續跑進度： /content/巡田最速適_Cell4_Fallback/CELL4_CHECKPOINTS
+[V98_RESUME_RESTORE_STAGE] VALIDATION | after_run_signature=YES | early_selection=CONSUMED | UI_PROMPT=NOT_REPEATED
+[V98_RESUME_RESTORE] NO_VALID_LOCAL_OR_ZIP | reason=user_skip | start=FRESH
+需要重新計算：汽車（CAR）
+
+################################################################################
+開始執行：汽車（CAR）
+################################################################################
+[V182_PLANNING_MODE] 分日+一次全部 | route_solver=FRESH | data_cache=VERIFY_AND_REUSE
+======================================================================
+OSMnx 版本： 2.2.0
+NetworkX 版本： 3.7
+======================================================================
+道路網類型：drive_service（原 CAR 路網設定；包含既有服務道路）
+[CELL4_READ_START] 汽車 Cell2 result.xlsx | path=/content/result.xlsx | source_size=740.48 KiB
+[CELL4_STAGE_START] 讀取 Excel：汽車 Cell2 result.xlsx
+[CELL4_STAGE_DONE] 讀取 Excel：汽車 Cell2 result.xlsx | stage_elapsed=1.97s | run_elapsed=16.6s | status=PASS
+[CELL4_READ_DONE] 汽車 Cell2 result.xlsx | rows=3,660 | columns=37 | source_size=740.48 KiB | source_read_rate=0.37 MiB/s | elapsed=1.98s
+原始資料筆數： 3660
+
+======================================================================
+自動取得固定起點
+======================================================================
+有效點數： 3660
+固定起點： 農業部農糧署北區分署
+固定起點經度： 121.30936300
+固定起點緯度： 24.98845400
+固定起點座標：[ 121.30936300, 24.98845400]
+v65.66 RAM 預檢：3,660 點；座標跨度約 32.8 × 19.6 km；距離矩陣輸出約 102.2 MiB，採列分塊計算。
+Haversine 直線距離矩陣完成。
+[RAM] Haversine 完成 | process RSS=0.71 GiB | system available=10.60 GiB
+[RAM] Local XY 完成 | process RSS=0.71 GiB | system available=10.60 GiB
+[RAM] 開始建立 OSM 下載範圍 | process RSS=0.71 GiB | system available=10.60 GiB
+下載範圍幾何：3,660 點；改採投影後凸包 buffer（7000 m + 1 m 安全餘裕），避免逐點 buffer/union。
+下載範圍幾何建立完成。
+[RAM] OSM 下載範圍幾何完成 | process RSS=0.71 GiB | system available=10.60 GiB
+
+======================================================================
+OSM 下載範圍
+======================================================================
+west/south/east/north： (120.91462610787218, 24.82509927941323, 121.37866940781743, 25.1290065564323)
+buffer：7000 m
+下載方式：先用矩形範圍；失敗時改用區域範圍
+[RAM] OSM graph 載入／下載前 | process RSS=0.71 GiB | system available=10.60 GiB
+
+======================================================================
+下載 OpenStreetMap 道路圖（v35：矩形範圍 優先；快取可由 FORCE_REFRESH_OSM_CACHE 控制）
+======================================================================
+[CELL4_STAGE_START] CAR OSM 快取新鮮度驗證／載入
+OSM 快取未命中，需下載最新路網。
+[CELL4_STAGE_DONE] CAR OSM 快取新鮮度驗證／載入 | stage_elapsed=0.00s | run_elapsed=17.6s | status=PASS
+
+嘗試 Overpass： https://overpass-api.de/api
+  第 1/1 次：矩形範圍（v35 優先，避免 polygon 裁切瓶頸）
+[CELL4_STAGE_START] CAR OSM 矩形下載 https://overpass-api.de/api attempt=1
+[CELL4_HEARTBEAT] CAR OSM 矩形下載 https://overpass-api.de/api attempt=1 | still_running=True | stage_elapsed=30.0s | run_elapsed=47.6s | 此步驟尚無逐筆回呼；程序仍在執行。
+[CELL4_HEARTBEAT] CAR OSM 矩形下載 https://overpass-api.de/api attempt=1 | still_running=True | stage_elapsed=60.0s | run_elapsed=77.6s | 此步驟尚無逐筆回呼；程序仍在執行。
+[CELL4_HEARTBEAT] CAR OSM 矩形下載 https://overpass-api.de/api attempt=1 | still_running=True | stage_elapsed=90.0s | run_elapsed=107.6s | 此步驟尚無逐筆回呼；程序仍在執行。
+[CELL4_HEARTBEAT] CAR OSM 矩形下載 https://overpass-api.de/api attempt=1 | still_running=True | stage_elapsed=120.0s | run_elapsed=137.6s | 此步驟尚無逐筆回呼；程序仍在執行。
+[CELL4_HEARTBEAT] CAR OSM 矩形下載 https://overpass-api.de/api attempt=1 | still_running=True | stage_elapsed=150.0s | run_elapsed=167.6s | 此步驟尚無逐筆回呼；程序仍在執行。
+[CELL4_STAGE_DONE] CAR OSM 矩形下載 https://overpass-api.de/api attempt=1 | stage_elapsed=169.21s | run_elapsed=186.8s | status=PASS
+  矩形範圍 下載成功。
+[CELL4_STAGE_START] 寫入／壓縮 OSM 快取 /content/巡田最速適_Cell4_Fallback/CELL4_OSM_CACHE/osm_graph_3dbf31945389a8d6.pkl.gz
+[CELL4_STAGE_DONE] 寫入／壓縮 OSM 快取 /content/巡田最速適_Cell4_Fallback/CELL4_OSM_CACHE/osm_graph_3dbf31945389a8d6.pkl.gz | stage_elapsed=3.65s | run_elapsed=190.5s | status=PASS
+[CELL4_CACHE_WRITE_DONE] /content/巡田最速適_Cell4_Fallback/CELL4_OSM_CACHE/osm_graph_3dbf31945389a8d6.pkl.gz | size=13.54 MiB
+OSM 線上版本指紋已保存：/content/巡田最速適_Cell4_Fallback/CELL4_OSM_CACHE/osm_graph_3dbf31945389a8d6.pkl.gz.source.json | source_type=overpass | fingerprint_status=REMOTE_FINGERPRINT_QUERY_PASS_AT_SAVE | elements=495338
+OSM 路網已寫入快取：/content/巡田最速適_Cell4_Fallback/CELL4_OSM_CACHE/osm_graph_3dbf31945389a8d6.pkl.gz
+[CELL4_OSM_PROVENANCE] {"evidence_status": "OVERPASS_FINGERPRINT_RECORDED", "fingerprint_sha256": "65a7e62f873e41f206ffc48b4593611ee84c6657db8b5da7c70b128f14fb8f15", "fingerprint_status": "REMOTE_FINGERPRINT_QUERY_PASS_AT_SAVE", "freshness_verified_for_this_run": false, "graph_edges": 197532, "graph_nodes": 80838, "mode": "CAR", "network_type": "drive_service", "pbf_remote_version_signature": null, "runtime_freshness_status": "NOT_APPLICABLE_OR_NOT_SET", "source_type": "overpass", "source_type_inferred": false}
+下載共用 OSM 水路／水體資料...
+水體資料查詢端點 1/4：https://overpass-api.de/api
+[CELL4_STAGE_START] CAR OSM 水路／水體資料下載 https://overpass-api.de/api
+[CELL4_HEARTBEAT] CAR OSM 水路／水體資料下載 https://overpass-api.de/api | still_running=True | stage_elapsed=30.0s | run_elapsed=268.4s | 此步驟尚無逐筆回呼；程序仍在執行。
+[CELL4_HEARTBEAT] CAR OSM 水路／水體資料下載 https://overpass-api.de/api | still_running=True | stage_elapsed=60.0s | run_elapsed=298.4s | 此步驟尚無逐筆回呼；程序仍在執行。
+[CELL4_HEARTBEAT] CAR OSM 水路／水體資料下載 https://overpass-api.de/api | still_running=True | stage_elapsed=90.0s | run_elapsed=328.4s | 此步驟尚無逐筆回呼；程序仍在執行。
+[CELL4_HEARTBEAT] CAR OSM 水路／水體資料下載 https://overpass-api.de/api | still_running=True | stage_elapsed=120.0s | run_elapsed=358.4s | 此步驟尚無逐筆回呼；程序仍在執行。
+[CELL4_HEARTBEAT] CAR OSM 水路／水體資料下載 https://overpass-api.de/api | still_running=True | stage_elapsed=150.0s | run_elapsed=388.4s | 此步驟尚無逐筆回呼；程序仍在執行。
+[CELL4_HEARTBEAT] CAR OSM 水路／水體資料下載 https://overpass-api.de/api | still_running=True | stage_elapsed=180.0s | run_elapsed=418.4s | 此步驟尚無逐筆回呼；程序仍在執行。
+[CELL4_HEARTBEAT] CAR OSM 水路／水體資料下載 https://overpass-api.de/api | still_running=True | stage_elapsed=210.0s | run_elapsed=448.4s | 此步驟尚無逐筆回呼；程序仍在執行。
+[CELL4_HEARTBEAT] CAR OSM 水路／水體資料下載 https://overpass-api.de/api | still_running=True | stage_elapsed=240.0s | run_elapsed=478.4s | 此步驟尚無逐筆回呼；程序仍在執行。
+[CELL4_HEARTBEAT] CAR OSM 水路／水體資料下載 https://overpass-api.de/api | still_running=True | stage_elapsed=270.0s | run_elapsed=508.4s | 此步驟尚無逐筆回呼；程序仍在執行。
+[CELL4_HEARTBEAT] CAR OSM 水路／水體資料下載 https://overpass-api.de/api | still_running=True | stage_elapsed=300.0s | run_elapsed=538.4s | 此步驟尚無逐筆回呼；程序仍在執行。
+[CELL4_STAGE_DONE] CAR OSM 水路／水體資料下載 https://overpass-api.de/api | stage_elapsed=324.48s | run_elapsed=562.9s | status=PASS
+水體查詢端點失敗：https://overpass-api.de/api | transient=True | TimeoutError: The read operation timed out
+Overpass 端點切換冷卻 2 秒。
+水體資料查詢端點 2/4：https://ovp.dresel.systems/api-as
+[CELL4_STAGE_START] CAR OSM 水路／水體資料下載 https://ovp.dresel.systems/api-as
+[CELL4_HEARTBEAT] CAR OSM 水路／水體資料下載 https://ovp.dresel.systems/api-as | still_running=True | stage_elapsed=30.0s | run_elapsed=629.9s | 此步驟尚無逐筆回呼；程序仍在執行。
+[CELL4_STAGE_DONE] CAR OSM 水路／水體資料下載 https://ovp.dresel.systems/api-as | stage_elapsed=53.32s | run_elapsed=653.3s | status=PASS
+水體查詢端點失敗：https://ovp.dresel.systems/api-as | transient=False | ValueError: OSM 快照過舊：timestamp=2026-12-18T21:21:19Z | age=30.16h | limit=24.0h
+Overpass 端點切換冷卻 4 秒。
+水體資料查詢端點 3/4：https://overpass.private.coffee/api
+[CELL4_STAGE_START] CAR OSM 水路／水體資料下載 https://overpass.private.coffee/api
+[CELL4_HEARTBEAT] CAR OSM 水路／水體資料下載 https://overpass.private.coffee/api | still_running=True | stage_elapsed=30.0s | run_elapsed=687.5s | 此步驟尚無逐筆回呼；程序仍在執行。
+[CELL4_HEARTBEAT] CAR OSM 水路／水體資料下載 https://overpass.private.coffee/api | still_running=True | stage_elapsed=60.0s | run_elapsed=717.5s | 此步驟尚無逐筆回呼；程序仍在執行。
+[CELL4_STAGE_DONE] CAR OSM 水路／水體資料下載 https://overpass.private.coffee/api | stage_elapsed=60.58s | run_elapsed=718.0s | status=ERROR | error=InsufficientResponseError: 'overpass.private.coffee' responded: 200 OK <?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+    "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head>
+  <meta http-equiv="content-
+水體查詢端點失敗：https://overpass.private.coffee/api | transient=False | InsufficientResponseError: 'overpass.private.coffee' responded: 200 OK <?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+    "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head>
+  <meta http-equiv="content-type" content="text/html; charset=utf-8" lang="en"/>
+  <title>OSM3S Response</title>
+</head>
+<body>
+
+<p>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</p>
+<p><strong style="color:#FF0000">Error</strong>: runtime error: open64: 2 No such file or directory /opt/osm/db//osm3s_osm_base Unix_Socket::7 </p>
+
+</body>
+</html>
+
+Overpass 端點切換冷卻 8 秒。
+水體資料查詢端點 4/4：https://maps.mail.ru/osm/tools/overpass/api
+[CELL4_STAGE_START] CAR OSM 水路／水體資料下載 https://maps.mail.ru/osm/tools/overpass/api
+[CELL4_STAGE_DONE] CAR OSM 水路／水體資料下載 https://maps.mail.ru/osm/tools/overpass/api | stage_elapsed=29.93s | run_elapsed=756.0s | status=PASS
+水體查詢端點失敗：https://maps.mail.ru/osm/tools/overpass/api | transient=True | HTTPError: HTTP Error 504: Gateway Time-out
+OSM 水路／水體下載失敗： RuntimeError('WATER_OVERPASS_ALL_ENDPOINTS_FAILED：所有 Overpass 端點均無法提供有效水體資料。\nhttps://overpass-api.de/api: TimeoutError: The read operation timed out\nhttps://ovp.dresel.systems/api-as: ValueError: OSM 快照過舊：timestamp=2026-12-18T21:21:19Z | age=30.16h | limit=24.0h\nhttps://overpass.private.coffee/api: InsufficientResponseError: \'overpass.private.coffee\' responded: 200 OK <?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"\n    "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">\n<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">\n<head>\n  <meta http-equiv="content-type" content="text/html; charset=utf-8" lang="en"/>\n  <title>OSM3S Response</title>\n</head>\n<body>\n\n<p>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</p>\n<p><strong style="color:#FF0000">Error</strong>: runtime error: open64: 2 No such file or directory /opt/osm/db//osm3s_osm_base Unix_Socket::7 </p>\n\n</body>\n</html>\n\nhttps://maps.mail.ru/osm/tools/overpass/api: HTTPError: HTTP Error 504: Gateway Time-out')
+
+[CELL4_EXECUTION_ERROR]
+Traceback (most recent call last):
+  File "/content/Cell4_v65.85.7.228.py", line 18584, in run_vehicle_mode
+    water_features, water_source_endpoint = _download_water_features_with_failover(
+                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        download_polygon, "CAR OSM 水路／水體資料下載"
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/content/Cell4_v65.85.7.228.py", line 3031, in _download_water_features_with_failover
+    raise RuntimeError(
+    ...<2 lines>...
+    )
+RuntimeError: WATER_OVERPASS_ALL_ENDPOINTS_FAILED：所有 Overpass 端點均無法提供有效水體資料。
+https://overpass-api.de/api: TimeoutError: The read operation timed out
+https://ovp.dresel.systems/api-as: ValueError: OSM 快照過舊：timestamp=2026-12-18T21:21:19Z | age=30.16h | limit=24.0h
+https://overpass.private.coffee/api: InsufficientResponseError: 'overpass.private.coffee' responded: 200 OK <?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+    "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head>
+  <meta http-equiv="content-type" content="text/html; charset=utf-8" lang="en"/>
+  <title>OSM3S Response</title>
+</head>
+<body>
+
+<p>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</p>
+<p><strong style="color:#FF0000">Error</strong>: runtime error: open64: 2 No such file or directory /opt/osm/db//osm3s_osm_base Unix_Socket::7 </p>
+
+</body>
+</html>
+
+https://maps.mail.ru/osm/tools/overpass/api: HTTPError: HTTP Error 504: Gateway Time-out
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/content/Cell4_v65.85.7.228.py", line 53833, in <module>
+    _payload = run_vehicle_mode(
+        vehicle_mode=_mode,
+    ...<9 lines>...
+        planning_mode=_route_cfg["PLANNING_MODE"],
+    )
+  File "/content/Cell4_v65.85.7.228.py", line 18623, in run_vehicle_mode
+    raise RuntimeError("WATER_BARRIER_DATA_DOWNLOAD_FAILED：水體避讓資料無法取得，停止路線計算。") from e
+RuntimeError: WATER_BARRIER_DATA_DOWNLOAD_FAILED：水體避讓資料無法取得，停止路線計算。
+
+
+[CELL4_EXECUTION_STATUS]=FAILED
+[CELL4_RUN_FINISHED_TW]=2026-12-20T11:32:46+08:00
+[CELL4_TOTAL_ELAPSED] seconds=756.54 | hhmmss=00:12:36 | includes_main_execution_before_finalize=YES
+[CELL4_STAGE_TIME_SUMMARY] recorded_stages=9 | showing_slowest=15
+[CELL4_STAGE_TIME] status=PASS | elapsed=324.48s | stage=CAR OSM 水路／水體資料下載 https://overpass-api.de/api
+[CELL4_STAGE_TIME] status=PASS | elapsed=169.21s | stage=CAR OSM 矩形下載 https://overpass-api.de/api attempt=1
+[CELL4_STAGE_TIME] status=ERROR | elapsed=60.58s | stage=CAR OSM 水路／水體資料下載 https://overpass.private.coffee/api
+[CELL4_STAGE_TIME] status=PASS | elapsed=53.32s | stage=CAR OSM 水路／水體資料下載 https://ovp.dresel.systems/api-as
+[CELL4_STAGE_TIME] status=PASS | elapsed=29.93s | stage=CAR OSM 水路／水體資料下載 https://maps.mail.ru/osm/tools/overpass/api
+[CELL4_STAGE_TIME] status=PASS | elapsed=3.65s | stage=寫入／壓縮 OSM 快取 /content/巡田最速適_Cell4_Fallback/CELL4_OSM_CACHE/osm_graph_3dbf31945389a8d6.pkl.gz
+[CELL4_STAGE_TIME] status=PASS | elapsed=1.97s | stage=讀取 Excel：汽車 Cell2 result.xlsx
+[CELL4_STAGE_TIME] status=PASS | elapsed=0.03s | stage=讀取 Excel：路線設定檔 RouteConfig
+[CELL4_STAGE_TIME] status=PASS | elapsed=0.00s | stage=CAR OSM 快取新鮮度驗證／載入
+[V218_STAGE_TIMING_ATTRIBUTION] {"recorded_stage_calls": 9, "recorded_total_sec": 643.182, "total_elapsed_sec": 756.536, "unattributed_sec": 113.354, "top_labels": [{"label": "CAR OSM 水路／水體資料下載 https://overpass-api.de/api", "calls": 1, "elapsed_sec": 324.477}, {"label": "CAR OSM 矩形下載 https://overpass-api.de/api attempt=1", "calls": 1, "elapsed_sec": 169.21}, {"label": "CAR OSM 水路／水體資料下載 https://overpass.private.coffee/api", "calls": 1, "elapsed_sec": 60.583}, {"label": "CAR OSM 水路／水體資料下載 https://ovp.dresel.systems/api-as", "calls": 1, "elapsed_sec": 53.324}, {"label": "CAR OSM 水路／水體資料下載 https://maps.mail.ru/osm/tools/overpass/api", "calls": 1, "elapsed_sec": 29.933}, {"label": "寫入／壓縮 OSM 快取 /content/巡田最速適_Cell4_Fallback/CELL4_OSM_CACHE/osm_graph_3dbf31945389a8d6.pkl.gz", "calls": 1, "elapsed_sec": 3.649}, {"label": "讀取 Excel：汽車 Cell2 result.xlsx", "calls": 1, "elapsed_sec": 1.973}, {"label": "讀取 Excel：路線設定檔 RouteConfig", "calls": 1, "elapsed_sec": 0.032}, {"label": "CAR OSM 快取新鮮度驗證／載入", "calls": 1, "elapsed_sec": 0.001}]}
+[GITHUB_UPLOAD_TARGET]=https://github.com/CHLINX/fro/blob/fro-upload/2026-12-20/Cell4_v65.85.7.228_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
