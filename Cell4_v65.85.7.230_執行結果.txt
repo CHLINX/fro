@@ -1,0 +1,115 @@
+==============================================================================
+CELL4_VERSION=v65.85.7.230
+CELL4_LOG_PATH=/content/Cell4_v65.85.7.230_執行結果.txt
+[CELL4_OUTPUT_VIEW]=ROLLING_LAST_60_LINES | full_log=ENABLED
+[CELL4_OUTPUT_RENDERER]=LAUNCHER_ONLY | nested_display=DISABLED
+[V98_BACKUP_POLICY]=GITHUB_ROLLING_LATEST | interval=15min | readback=BYTE_FOR_BYTE | browser_download=DISABLED
+CELL4_RUN_STARTED_TW=2026-12-21T09:26:30+08:00
+==============================================================================
+[GITHUB_TOKEN_PREFLIGHT]=AVAILABLE
+INPUT_FRESHNESS_STATUS=PASS_SELECTED_LATEST_MODIFIED
+INPUT_SELECTED_PATH=/content/result.xlsx
+INPUT_SELECTED_SHA256=62778fcff4bb3262625caad9ac0f7d99af0870134b10cd1ca94cfc3c255a8835
+INPUT_SELECTED_SIZE_BYTES=758254
+INPUT_SELECTED_MTIME_NS=1797811181049229039
+INPUT_CANDIDATE_AUDIT=[{"mtime_ns": 1797811181049229039, "path": "/content/result.xlsx", "sha256": "62778fcff4bb3262625caad9ac0f7d99af0870134b10cd1ca94cfc3c255a8835", "size_bytes": 758254}]
+ROUTE_CONFIG_SELECTION=USER_CANCEL | REASON=user | TIMEOUT_SECONDS=30
+使用既有路線設定檔：/content/input_route_config.xlsx
+[V98_RESUME_RESTORE_STAGE] EARLY_SELECTION | after_route_config_import_or_reuse=YES | validation=DEFERRED_UNTIL_RUN_SIGNATURE
+[V98_RESUME_RESTORE_STAGE] EARLY_SELECTION_CAPTURED | action=cancel | next=LOAD_ROUTE_CONFIG_AND_BUILD_SIGNATURE
+Cell 4 v65.85.7.230｜Cell 2 輸入：/content/result.xlsx
+CELL4_PROGRESS_REPORTING=ENABLED | interval=20s | heartbeat=30s | upload_card=INLINE_CELL_OUTPUT
+======================================================================
+Cell 4 儲存模式：固定 /content（CONTENT_ONLY）
+Cell 4 OSM 快取： /content/巡田最速適_Cell4_Fallback/CELL4_OSM_CACHE
+Google Drive：完全不偵測、不掛載、不讀寫。
+跨 Runtime 保存方式：下載 Cell4 續跑備份 ZIP；下次執行時可上傳還原。
+注意：若未下載備份，/content 被 Runtime 清除後無法復原。
+======================================================================
+[CELL4_READ_START] 路線設定檔 RouteConfig | path=/content/input_route_config.xlsx | source_size=5.68 KiB
+[CELL4_STAGE_START] 讀取 Excel：路線設定檔 RouteConfig
+[CELL4_STAGE_DONE] 讀取 Excel：路線設定檔 RouteConfig | stage_elapsed=0.05s | run_elapsed=8.2s | status=PASS
+[CELL4_READ_DONE] 路線設定檔 RouteConfig | rows=32 | columns=2 | source_size=5.68 KiB | source_read_rate=0.11 MiB/s | elapsed=0.05s
+路線設定檔關鍵值檢查：
+  規劃模式 = '分日'
+  交通工具 = '只算機車'
+  每點停留時間 = 3
+  每日可勘查時間 = 5
+  機車平均速度 = 30
+  汽車平面道路平均速度 = 40
+  汽車高速公路平均速度 = 100
+  汽車快速公路平均速度 = 70
+  臺31～臺39高鐵橋下道路成本倍率 = ×0.95
+  臺61～臺89快速公路平面側車道成本倍率 = ×0.95
+  Motorcycle designated 道路成本倍率 = ×0.85
+  Motor_vehicle designated 道路成本倍率 = ×0.90
+  Service 道路成本倍率 = ×1.00
+  Living Street 道路成本倍率 = ×1.00
+  Track 產業道路成本倍率 = ×2.00
+  未鋪面路面成本倍率 = ×2.00
+  Destination 限制道路成本倍率 = ×1.15
+  汽車 Service 一般道路成本倍率 = ×1.30
+  汽車 Service Alley 成本倍率 = ×3.50
+  汽車 Service Driveway 成本倍率 = ×3.00
+  汽車 Service Parking Aisle 成本倍率 = ×4.00
+  汽車 Living Street 成本倍率 = ×1.20
+  汽車 Track 產業道路成本倍率 = ×6.00
+  汽車 Track grade4／grade5 附加倍率 = ×1.30
+  汽車 Track／Service narrow=yes 附加倍率 = ×1.25
+  汽車未鋪面道路成本倍率 = ×3.00
+  汽車未鋪面窄幅道路附加倍率 = ×1.50
+  汽車 Destination 道路成本倍率 = ×1.20
+  汽車 Conditional 限制道路成本倍率 = ×5.00
+  汽車窄幅 Service／Track 成本倍率 = ×4.00
+  汽車人工指定避免道路成本倍率 = ×20.00
+  汽車窄幅道路判定寬度 = 3.50 m
+======================================================================
+載入路線規劃設定檔
+設定檔： /content/input_route_config.xlsx
+交通工具設定：只算機車
+每點停留時間：3 分鐘
+每日可勘查時間：5 小時
+機車平均速度：30 km/h
+機車路網資格：普通重型機車｜高速／快速公路主線與匝道：禁止
+機車道路成本倍率：臺31～39橋下×0.95 | 臺61～89平面側車道×0.95 | Motorcycle designated×0.85 | Motor_vehicle designated×0.90 | Service×1.00 | Living Street×1.00 | Track×2.00 | Unpaved×2.00 | Destination×1.15
+汽車平面道路平均速度：40 km/h
+汽車高速公路平均速度：100 km/h
+汽車快速公路平均速度：70 km/h
+汽車道路成本倍率：Service×1.30 | Alley×3.50 | Driveway×3.00 | Parking Aisle×4.00 | Living Street×1.20 | Track×6.00 | Unpaved×3.00 | Destination×1.20 | Conditional×5.00 | 窄幅加權×4.00 | 人工避免×20.00
+汽車人工路段設定檔：找不到 /content/input_car_forbidden_segments.xlsx → 略過
+
+======================================================================
+Cell 4 續跑進度
+======================================================================
+進度檔案位置： /content/巡田最速適_Cell4_Fallback/CELL4_CHECKPOINTS
+儲存位置：/content（v161 固定 CONTENT_ONLY；不使用 Google Drive）
+
+======================================================================
+Cell 4 RAM 安全檢查
+======================================================================
+RAM 總量：12.67 GB
+RAM 可用：9.47 GB
+BOTH 模式執行方式：逐模式（RAM 安全模式；平行門檻=18 GB）
+[V182_PLANNING_MODE_CONFIG] 分日 | route_solver=FRESH | data_cache=VERIFY_AND_REUSE
+[V139_LIVE_OSM_CSV] generation_gate=START | parcel_rows=3,659 | address_rows=0
+[CELL4_PROJECTED_PARCEL_CACHE_CHECK] START | bundle=/content/CELL4_PROJECTED_PARCELS_EPSG3826.zip | exists=True
+[CELL4_PROJECTED_PARCEL_CACHE] VALID | path=/content/CELL4_PROJECTED_PARCELS_EPSG3826.zip | rows=3,660 | crs=EPSG:3826 | skip_projection=YES
+[V139_LIVE_OSM_PARCELS] 有效=3659 | 略過=1 | 略過原因樣本=[{'地籍資料列索引': '0', '原因': '空幾何或非 Polygon'}]
+[CELL4_PROJECTED_PARCEL_PREFLIGHT] READY | source_rows=3,660 | projected_rows=3,660 | valid_parcels=3,659 | cache_reused=True | source_sha256=d8f51e552b78caaf7a3126597259edf40f1f6aa12aac513013628693b9dac9e3
+[CELL4_PROJECTED_PARCEL_CACHE_CHECK] PASS | projection_skipped=True | valid_parcels=3,659 | next=OSM_GEOMETRY_QUERY
+[V180_OSM_SOURCE_POLICY] MOTOR=GEOFABRIK_ONLINE_PBF_FIRST | geofabrik_max_age_h=72.0 | targeted_way_node_checks=DISABLED | OVERPASS=FALLBACK_ONLY
+[CELL4_PROJECTED_PARCEL_PREPARED] REUSE_IN_MEMORY | parcels=3,659 | cache_used=True
+[V98_INTERRUPT_CURSOR_SAVE] status=NO_ACTIVE_V98_FRAME | retain=LATEST_PERIODIC_CHECKPOINT
+[CELL4_MANUAL_INTERRUPT] 已收到使用者中斷。
+[V98_RESUME_BACKUP_INTERRUPT]=FAILED | ValueError: V98 續跑需要有效的 Cell4 run signature。
+
+[CELL4_EXECUTION_ERROR]
+使用者手動中斷；V98 已保存最近一次候選游標，未寫入新的 Cell5 handoff。
+
+[CELL4_EXECUTION_STATUS]=INTERRUPTED
+[CELL4_RUN_FINISHED_TW]=2026-12-21T09:26:52+08:00
+[CELL4_TOTAL_ELAPSED] seconds=21.76 | hhmmss=00:00:21 | includes_main_execution_before_finalize=YES
+[CELL4_STAGE_TIME_SUMMARY] recorded_stages=1 | showing_slowest=15
+[CELL4_STAGE_TIME] status=PASS | elapsed=0.05s | stage=讀取 Excel：路線設定檔 RouteConfig
+[V218_STAGE_TIMING_ATTRIBUTION] {"recorded_stage_calls": 1, "recorded_total_sec": 0.046, "total_elapsed_sec": 21.763, "unattributed_sec": 21.717, "top_labels": [{"label": "讀取 Excel：路線設定檔 RouteConfig", "calls": 1, "elapsed_sec": 0.046}]}
+[GITHUB_UPLOAD_TARGET]=https://github.com/CHLINX/fro/blob/fro-upload/2026-12-21/Cell4_v65.85.7.230_%E5%9F%B7%E8%A1%8C%E7%B5%90%E6%9E%9C.txt
